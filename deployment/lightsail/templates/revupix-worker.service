@@ -1,0 +1,32 @@
+[Unit]
+Description=Revupix unified processing supervisor
+After=network-online.target mariadb.service
+Wants=network-online.target
+Requires=mariadb.service
+ConditionPathExists=/srv/revupix/config/local.php
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/revupix
+ExecStart=/usr/bin/php8.3 /srv/revupix/worker/suite.php --loop
+Restart=on-failure
+RestartSec=15
+UMask=0007
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OMP_NUM_THREADS=1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=MKL_NUM_THREADS=1
+# SIGTERM stops the entire service cgroup. For planned shutdown first write
+# storage/supervisor.stop and let active work finish before systemctl stop.
+KillMode=control-group
+TimeoutStopSec=120
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/revupix/storage /srv/revupix/config /srv/revupix/modules/brand/storage /srv/revupix/modules/brand/config
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,36 @@
+{
+  "prepared_on": "2026-12-03",
+  "repository": "kodalirevanth01/revupix",
+  "reviewed_base_commit": "22eee9c4841835450cbee5627a3b938ea42121a9",
+  "application_release": "20261203.1",
+  "pinned_manifest_sha256": "1c87c4fd399f693addaca69111f2c59abf2a2b3674a642da956a333b9ed6e058",
+  "reviewed_repository": {
+    "declared_release_files": 452,
+    "exact_blob_matches": 321,
+    "line_ending_only_differences": 131,
+    "substantive_release_differences": 0,
+    "extra_files_outside_release": 1523,
+    "verification_method": "Compared all declared release files to GitHub Git blob IDs; reconstructed matching approved byte variants for local integration."
+  },
+  "local_validation": {
+    "staging_tests": "41 passed (25 archive/staging and 16 directory-mode cases)",
+    "python_compilation": "passed for 03 and test_stage_files.py",
+    "shell_syntax": "passed for 01, 02,import-database.sh and renewal hook",
+    "readme_shell_blocks": "24 passed bash -n",
+    "exact_git_fixture_verification": "452 files verified;131 recovered to original manifest bytes",
+    "temporary_staging_integration": "463 staged files and 46 directories with synthetic private source state; every output hash matched; unrelated checkout files absent",
+    "php_helper": "source reviewed only; run documented php -l and application checks on Lightsail",
+    "mariadb_repo_helper": "official current helper checksum matched pinned 2026-12-01 value; not executed locally"
+  },
+  "remote_execution": {
+    "aws_session_used": false,
+    "hostinger_session_used": false,
+    "packages_installed": false,
+    "database_imported": false,
+    "dns_changed": false,
+    "tls_issued": false,
+    "worker_started": false,
+    "video_render_tested": false
+  },
+  "credential_handling": "No production credentials, keys, SQL or media included. Observed owner-bootstrap files are removed from this branch head; Git history is not rewritten. Follow README for repository visibility and credential rotation."
+}
