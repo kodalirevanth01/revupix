@@ -1,0 +1,98 @@
+name: watermark-remover
+x-app: &app
+  build:
+    context: .
+    dockerfile: deployment/Dockerfile
+  image: watermark-studio:7
+  environment:
+    WR_DB_HOST: db
+    WR_DB_NAME: watermark_remover
+    WR_DB_USER: watermark_remover
+    WR_DB_PASSWORD_FILE: /run/secrets/db_password
+    WR_PUBLIC_URL: https://${WR_DOMAIN:?Set WR_DOMAIN in .env}
+  secrets: [db_password]
+  volumes:
+    - media:/srv/watermark-remover/storage
+    - app_config:/srv/watermark-remover/config
+    - brand_media:/srv/watermark-remover/modules/brand/storage
+    - brand_config:/srv/watermark-remover/modules/brand/config
+    - brand_tools:/srv/watermark-remover/modules/brand/tools
+  networks: [internal]
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: watermark_remover
+      MYSQL_USER: watermark_remover
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    secrets: [db_password, db_root_password]
+    volumes: [mysql_data:/var/lib/mysql]
+    networks: [internal]
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, localhost, --silent]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  init:
+    <<: *app
+    user: www-data
+    command: [php, bin/hosting-init.php]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: 'no'
+  app:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      init: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, php, bin/health.php]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  worker:
+    <<: *app
+    user: www-data
+    command: [php, worker/suite.php, --loop]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      init: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, php, bin/health.php, --worker]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      WR_DOMAIN: ${WR_DOMAIN:?Set WR_DOMAIN in .env}
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      internal:
+        ipv4_address: 172.29.19.2
+    depends_on:
+      app: {condition: service_healthy}
+networks:
+  internal:
+    ipam:
+      config: [{subnet: 172.29.19.0/24}]
+volumes:
+  mysql_data:
+  media:
+  app_config:
+  brand_media:
+  brand_config:
+  brand_tools:
+  caddy_data:
+  caddy_config:
+secrets:
+  db_password: {file: ./secrets/db_password.txt}
+  db_root_password: {file: ./secrets/db_root_password.txt}

@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Revupix Companion",
+  "version": "3.1.0",
+  "description": "Upload images and videos to your connected Revupix studio. By Revuteck.",
+  "permissions": [
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open Revupix Companion",
+    "default_icon": {
+      "128": "icon.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'none'"
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}

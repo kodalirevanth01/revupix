@@ -1,0 +1,8 @@
+{$WR_DOMAIN} {
+    encode zstd gzip
+    request_body {
+        max_size 12MB
+    }
+    reverse_proxy app:80
+    header Strict-Transport-Security "max-age=31536000"
+}

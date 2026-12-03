@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Revupix — SaaS update, SQL & deployment guide · 2 December 2026</title><style>
+:root{--ink:#222133;--muted:#6b667c;--purple:#6922c9;--line:#e5dfed;--wash:#f7f5fa;--white:#fff}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.75 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.cover{padding:60px max(6vw,24px) 45px;background:radial-gradient(ellipse at 85% 25%,#7e3d9b55,transparent 60%),#170e28;color:#faf6ff}.cover-inner{max-width:1320px;margin:auto}.eyebrow,.chapter-kicker{font-size:11px;font-weight:750;letter-spacing:.16em;text-transform:uppercase;color:#ccb9f4}.cover h1{font-size:clamp(36px,5vw,64px);line-height:1.07;letter-spacing:-.055em;max-width:940px;margin:20px 0}.cover p{max-width:830px;font-size:18px;color:#cec3df}.release{display:inline-block;font-size:12px;padding:6px 11px;border:1px solid #5b477b;border-radius:6px;margin-top:18px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:850px;margin-top:35px}.metrics div{border-top:1px solid #564466;padding-top:15px}.metrics strong{display:block;font-size:30px;font-weight:650;line-height:1.25}.metrics span{font-size:12px;color:#d0bfdc}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;max-width:1450px;margin:auto;padding:36px max(2vw,20px)}nav{position:sticky;top:28px;height:max-content;font-size:13px;padding:15px 0}nav p{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 14px 15px}nav a{display:block;text-decoration:none;color:#51485f;padding:12px 14px;border-radius:8px;margin:5px 0}nav a:hover,nav a:focus-visible{background:#eae2f5;color:var(--purple)}nav small{display:block;color:var(--muted);font-size:11px;line-height:1.7;padding:22px 14px;border-top:1px solid var(--line);margin-top:24px}main{min-width:0}.chapter{padding:38px 44px;background:white;border:1px solid var(--line);border-radius:16px;margin-bottom:30px;scroll-margin-top:24px}.chapter-kicker{color:var(--purple)}h1{font-size:32px;line-height:1.2;letter-spacing:-.035em;margin:0 0 25px}h2{font-size:23px;line-height:1.35;letter-spacing:-.025em;margin:38px 0 16px;padding-top:22px;border-top:1px solid var(--line)}h3{font-size:18px;line-height:1.5;margin:27px 0 12px}p{margin:13px 0}li{margin:8px 0}li p{margin:5px 0}strong{font-weight:650}a{color:var(--purple);text-underline-offset:3px}code{font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:#f0ecf7;color:#4f2e7c;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}pre{overflow-x:auto;border:1px solid #dfd5ef;background:#f7f3fc;border-radius:9px;padding:16px 18px;line-height:1.65}pre code{padding:0;background:none;white-space:pre;overflow-wrap:normal}.table-scroll{overflow-x:auto;margin:20px 0;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.65;min-width:560px}th{background:#f4effa;font-size:11px;text-transform:uppercase;letter-spacing:.04em;text-align:left;color:#655579}th,td{padding:13px 14px;vertical-align:top;border-bottom:1px solid var(--line)}td{min-width:135px}th:first-child,td:first-child{min-width:35px}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#fcfbfe}table code{font-size:11px;word-break:break-word}blockquote{margin:20px 0;border-left:3px solid var(--purple);padding:12px 20px;background:var(--wash)}footer{padding:18px 24px 45px;text-align:center;font-size:12px;color:var(--muted)}.boundary{border-left:3px solid #b594ec;padding-left:16px;margin-top:22px!important;font-size:13px!important;max-width:900px!important;color:#e4dced!important}@media(max-width:1000px){.layout{grid-template-columns:180px minmax(0,1fr);gap:20px}.chapter{padding:30px 25px}}@media(max-width:720px){.cover{padding:38px 22px}.cover p{font-size:16px}.metrics{gap:16px}.metrics strong{font-size:24px}.layout{display:block;padding:20px 14px}nav{position:static;display:flex;gap:5px;overflow-x:auto;padding:0 0 14px;white-space:nowrap}nav a{padding:9px 11px;background:white;border:1px solid var(--line);font-size:11px}nav p,nav small{display:none}.chapter{padding:26px 20px;margin-bottom:20px;border-radius:12px}h1{font-size:27px}h2{font-size:21px}body{font-size:14px}table{font-size:12px}.metrics span{font-size:11px}}@media print{html{scroll-behavior:auto}body{font-size:10pt;background:white}.cover{background:white;color:#222;padding:15px 0 25px}.cover p,.cover .eyebrow,.boundary{color:#444!important}.cover h1{font-size:30pt}.metrics{display:none}.layout{display:block;padding:0;max-width:none}nav{display:none}.chapter{padding:0;border:0;border-radius:0;break-before:page}h1{font-size:22pt}h2{font-size:16pt}h3{font-size:13pt}table{font-size:9pt;min-width:0}.table-scroll{overflow:visible}pre{white-space:pre-wrap}h1,h2,h3{break-after:avoid}tr{break-inside:avoid}footer{display:none}}
+</style></head><body><header class="cover"><div class="cover-inner"><span class="eyebrow">WaterMark project / Revupix</span><h1>Your SaaS update.<br>Code, database & deployment.</h1><p>Owner configuration, separate creator and organization logins, private cloud storage, three themes, the exact database update, and a complete feature and validation guide.</p><span class="release">Release 20261202.2 · 2 December 2026</span><div class="metrics"><div><strong>3</strong><span>selectable site and studio themes</span></div><div><strong>15</strong><span>Node regression suites passed</span></div><div><strong>5</strong><span>separate owner-generated validation accounts</span></div></div><p class="boundary">PHP/MySQL execution, real-browser layout, media exports, email, payments and S3/GCS require host validation. No production installation was changed during this review.</p></div></header><div class="layout"><nav aria-label="Guide sections"><p>In this guide</p><a href="#install">Install & configure</a><a href="#saas">SaaS behavior & roles</a><a href="#workspace">Creator, organization & teams</a><a href="#features">Feature inventory & pending work</a><a href="#cloud">S3 & Google Cloud Storage</a><a href="#database">Your database update</a><a href="#verification">Validation evidence</a><small>Extract the source ZIP into your existing application root. Keep your database, private configuration, encryption keys and media.</small></nav><main><section id="install" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.2</p><h1>Install & configure</h1><p>This is the complete source update for the supplied WaterMark/Revupix PHP application. It includes the first creator/organization update and the expanded SaaS owner, theme, account-provisioning and cloud-storage work. Use this release in place of the earlier <code>20261202.1</code> source ZIP.</p>
+<p>The matching incremental SQL is <strong>database/u328475485_watermark_update.sql</strong>. It explicitly targets <strong>u328475485_watermark</strong>, preserves the existing application data, and is intended for an existing v8.5 installation. It is not a database replacement or a fresh-install dump.</p>
+<h2>What changed</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Included implementation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Public website</td>
+<td>Richer landing page with working upload entry, interactive sample, workflow, creator/team use cases, tools, cloud-delivery information, actual configured plans, FAQ and closing actions.</td>
+</tr>
+<tr>
+<td>Appearance</td>
+<td>Paper and Ivory light themes plus Midnight dark; owner default and a separate personal browser preference; public site, studio and embedded editor.</td>
+</tr>
+<tr>
+<td>Owner workspace</td>
+<td>Overview, Accounts, Access grants, Email delivery, Payments, Cloud storage, Appearance, Processing setup and Site settings.</td>
+</tr>
+<tr>
+<td>Accounts</td>
+<td>Personal creators, new organizations, organization administrators and member creators; generated or custom temporary passwords; reset; required first-password change.</td>
+</tr>
+<tr>
+<td>Starter workspaces</td>
+<td>Owner-triggered creation of two sample organizations, their administrators and creators, and one individual creator. Five separate accounts, random passwords shown once.</td>
+</tr>
+<tr>
+<td>Complimentary access</td>
+<td>Owner-only unlimited counts or finite monthly grants, organization seats, expiry/revoke, per-member storage/concurrency and media limits. Existing paid subscriptions are preserved.</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>Custom SMTP and Gmail presets, TLS settings, encrypted app password, explicit secret removal and a real transport test initiated by the owner.</td>
+</tr>
+<tr>
+<td>Payments</td>
+<td>Stripe and Razorpay settings, encrypted credentials, webhook addresses, gateway price checks and the existing plan/subscription/invoice lifecycle.</td>
+</tr>
+<tr>
+<td>Cloud storage</td>
+<td>Private AWS S3 and Google Cloud Storage profiles, connection/privacy tests, streamed uploads/downloads, automatic source/output mirroring, retry queue, authorized cache restoration and remote lifecycle deletion.</td>
+</tr>
+<tr>
+<td>Processing</td>
+<td>Owner-configured PHP/FFmpeg/FFprobe/Python paths; cleanup and branding worker capacity; per-member cross-engine concurrency; separate cloud and account-maintenance processes.</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>Updated schema gates, private cloud/grant backups, guarded restore, account erasure that waits for managed cloud deletion, and read-only deployment checks.</td>
+</tr>
+</tbody></table></div>
+<h2>Before copying files</h2>
+<p>Export the existing database and back up the application directory. Keep the matching encryption keys with the database backup. Test the update on a restored staging copy before reopening customer traffic. The supplied SQL deliberately accepts only <code>u328475485_watermark</code>: test it on an isolated database server with that name, or use the authenticated browser upgrade for a staging database with a different name.</p>
+<p>The source ZIP intentionally excludes these installation-specific files and directories:</p>
+<ul>
+<li><code>config/local.php</code></li>
+<li><code>config/app.key</code></li>
+<li><code>config/hosting-owner.php</code> and <code>config/hosting.php</code></li>
+<li><code>modules/brand/config/auth.key</code></li>
+<li>Live contents of <code>storage/</code> and <code>modules/brand/storage/</code></li>
+<li>Environment secrets, logs, session files, customer uploads, generated outputs, native media binaries and downloaded speech models.</li>
+</ul>
+<p><strong>Merge the extracted files into the existing application root and replace the supplied code files. Do not delete the whole existing folder first.</strong> The ZIP has no additional parent directory. Preserve the files listed above, particularly the original keys needed to decrypt SMTP, payment and cloud credentials.</p>
+<h2>Apply the update</h2>
+<ol>
+<li>Pause public writes and stop the existing supervisor/workers during deployment. Keep customers out of registration, uploads and organization edits until the upgrade is complete.</li>
+<li>Extract the release ZIP into the existing application root, replacing the supplied source files.</li>
+<li>Apply the database update through <strong>one</strong> of the following paths. Both paths are additive and repeatable.</li>
+<li>Start the unified worker, clear the browser cache or hard-refresh the application, then sign in with the existing SaaS owner account.</li>
+<li>Open <strong>Owner workspace</strong> from the sidebar. Finish configuration and the acceptance checks below.</li>
+</ol>
+<h3>Option A: the supplied SQL file</h3>
+<p>In phpMyAdmin select <code>u328475485_watermark</code>, choose <strong>Import</strong>, and import the whole <code>database/u328475485_watermark_update.sql</code> file in one connection. Do not import <code>database/schema.sql</code> over the existing installation. Do not continue past SQL errors or run fragments of the incremental script.</p>
+<p>The final result must report <strong>UPDATE COMPLETE 20261202.2</strong> and <strong>committed = 1</strong>. If it reports <strong>UPDATE NOT COMMITTED</strong>, keep maintenance enabled and read the first error and diagnostic. Additive table/column changes can remain after a failed import; account/team backfill and schema markers are committed together only after their checks pass. Resolve the cause and rerun the complete file.</p>
+<p>The detailed prerequisites, baseline guards, permissions and failure behavior are in <code>docs/SQL_UPDATE_20261202.md</code>.</p>
+<h3>Option B: authenticated browser upgrade</h3>
+<p>Open <code>public/upgrade.php</code> under your installation URL. Sign in with the existing SaaS owner, confirm the owner password and any required authenticator/recovery code, then choose <strong>Apply SaaS update</strong>. The upgrade takes installation/media/cloud/account-maintenance locks and refuses to proceed while video jobs are active.</p>
+<p>This path also runs required earlier migrations when the supplied installation is behind the SQL file&#39;s v8.5 baseline. It preserves current settings and keys. If the update screen is inaccessible, check PHP errors, database credentials and schema permissions first.</p>
+<h2>Server checks</h2>
+<p>Run from the application root with the PHP CLI used by your worker:</p>
+<pre><code class="language-bash">php bin/lint-release.php
+php bin/check-workspaces.php
+php bin/check-saas.php
+</code></pre>
+<p>The first command parses every packaged PHP file without executing it. The other commands are read-only checks against your existing installation. They do not seed accounts, send email, charge payments or contact cloud providers. A missing optional caption model is different from a failed required database/worker check.</p>
+<p>Start the processing supervisor with:</p>
+<pre><code class="language-bash">php worker/suite.php --loop
+</code></pre>
+<p>Run it under the installation&#39;s service manager/supported hosting process configuration. A shared host must permit PHP CLI, process execution and the needed media binaries. A SQL import alone cannot supply FFmpeg, Python libraries, background-process permission or provider credentials. The owner can configure existing executable paths in <strong>Processing setup</strong>; restart the supervisor after changing paths. Capacity changes affect future dispatch, not already-running jobs.</p>
+<p>The existing application uses window functions and needs MySQL 8.0+ or a compatible MariaDB release. The SQL&#39;s MariaDB syntax baseline is 10.3; use a host-supported maintained release and validate the actual version. The bundled container example uses MySQL 8.4 and PHP 8.3. The update also replaces legacy JSON arrow expressions with portable JSON function calls.</p>
+<h2>Owner configuration order</h2>
+<ol>
+<li><strong>Site settings:</strong> public HTTPS application URL, HTTPS enforcement, support address, business name/address, refund policy, additional terms and registration/verification choices.</li>
+<li><strong>Appearance:</strong> choose Paper, Ivory or Midnight as the site default. Publish logo, accent colors, fonts and editable website copy through <strong>Advanced administration → Brand &amp; website</strong>. Personal theme choices do not change the site default for other users.</li>
+<li><strong>Processing setup:</strong> configure valid executable paths, then test one image and one short video before increasing worker counts. Defaults are two cleanup workers, two branding workers and four encoder threads. The processing pool and each account&#39;s entitlement both constrain concurrent jobs.</li>
+<li><strong>Email delivery:</strong> select Gmail or custom SMTP, save credentials and send a test to the owner or configured sender. Confirm the message actually reaches the inbox; SMTP acceptance alone does not prove delivery.</li>
+<li><strong>Payments:</strong> configure Stripe and/or Razorpay in test mode first, set matching monthly prices in the existing plan editor, and register the displayed webhook URLs. A price-read check does not validate a payment, renewal, cancellation or refund.</li>
+<li><strong>Cloud storage:</strong> add an existing private S3/GCS bucket profile, save its credentials, run the privacy/read/write test, then activate it. The worker mirrors uploads and completed results; local working files stay available. Cloud configuration details and IAM requirements are in <code>docs/CLOUD_STORAGE.md</code>.</li>
+<li><strong>Accounts / Access grants:</strong> create the required workspaces and assign their intended access. Only the actual SaaS owner can create complimentary grants.</li>
+</ol>
+<h2>Your starter credentials</h2>
+<p>Open <strong>Owner workspace → Accounts → Validation accounts → Create demo accounts</strong>. The action creates:</p>
+<ul>
+<li>One individual creator.</li>
+<li>Sample Studio One: an organization administrator/owner and one creator.</li>
+<li>Sample Studio Two: an organization administrator/owner and one creator.</li>
+</ul>
+<p>The response displays five distinct generated temporary passwords. Reveal/copy them before closing the dialog; they are not stored in browser storage or replayed by a later page load. Each user must replace the temporary password before entering the workspace. Repeating setup does not create duplicates or reset credentials. <strong>Reset password</strong> issues a new temporary password when needed.</p>
+<p>The equivalent CLI action is:</p>
+<pre><code class="language-bash">php bin/create-demo-workspaces.php --owner-id=OWNER_USER_ID --create
+</code></pre>
+<p>Replace <code>OWNER_USER_ID</code> with the actual existing owner ID. Treat the command&#39;s credential output as private. It uses the configured database and verifies that the supplied account is the active SaaS owner; shell access to the application is already privileged.</p>
+<p>Sample addresses use the reserved <code>example.test</code> domain and cannot receive real email. They are for local acceptance testing. For real customers, create accounts with their actual addresses through the owner console or use the existing signup/invitation flow. No outgoing invitations or credential emails were sent while preparing this release.</p>
+<p>The sample personal creator and both sample organizations receive unlimited video counts, five seats per sample organization, two concurrent tasks per member, 20 GiB storage per member, a one-hour video limit and a 3840-pixel longest-edge limit. Unlimited credits do not mean unlimited CPU, simultaneous jobs or storage. These values are visible and configurable by the owner.</p>
+<h2>Minimum acceptance run</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owner login</td>
+<td>Owner console is available; secrets appear as saved/not-set indicators, never their stored plaintext.</td>
+</tr>
+<tr>
+<td>Personal creator</td>
+<td>Separate login, required temporary-password replacement, private uploads/results and personal usage.</td>
+</tr>
+<tr>
+<td>Organization administrator</td>
+<td>Can manage authorized organization membership and teams; cannot configure global providers or grant free access.</td>
+</tr>
+<tr>
+<td>Organization creator</td>
+<td>Can create/process their own work and use explicitly shared team resources; cannot access another creator&#39;s private files by changing an ID.</td>
+</tr>
+<tr>
+<td>Complimentary grant</td>
+<td>Unlimited count has no billing charge; finite grant counts against its real monthly allowance; expiry/revoke falls back to the preserved underlying plan.</td>
+</tr>
+<tr>
+<td>Multiple videos</td>
+<td>Queue at least two short videos under a grant with concurrency ≥2; confirm two workers can run them and the configured cap is respected.</td>
+</tr>
+<tr>
+<td>Theme</td>
+<td>All three choices work on the landing page, studio and embedded editor; owner default and personal preference remain distinct.</td>
+</tr>
+<tr>
+<td>SMTP</td>
+<td>Test message reaches inbox; verification/reset/invitation/completion links point to the correct public URL.</td>
+</tr>
+<tr>
+<td>Payments</td>
+<td>Test checkout plus signed webhook, invoice, renewal/cancellation and refund access rules work with your merchant sandbox.</td>
+</tr>
+<tr>
+<td>S3/GCS</td>
+<td>Private-bucket test passes; original/output copies reach the intended bucket; another account cannot download them; retry and lifecycle deletion behave correctly.</td>
+</tr>
+<tr>
+<td>Cloud restore</td>
+<td>On an isolated copy, restore a media-inclusive current-catalog backup; cloud work stays paused until the owner enables, tests and activates the intended connection.</td>
+</tr>
+<tr>
+<td>Deletion</td>
+<td>Approved account deletion waits for managed remote objects to be removed; a failed remote deletion stays visible rather than reporting completion.</td>
+</tr>
+</tbody></table></div>
+<h2>Validation performed during preparation</h2>
+<p>The existing eleven Node regression suites pass. New suites exercise the owner console and theme/password flows, cloud source contracts and generated SQL guards. The SQL matches the canonical PHP migration definitions; the ZIP is checked against a SHA-256 manifest and excludes private configuration/runtime data.</p>
+<p><strong>PHP, MySQL/MariaDB and a working browser engine were unavailable for execution in the preparation environment.</strong> PHP integration tests, real video exports, visual browser validation, SMTP delivery, payment settlement/webhooks and actual S3/GCS transfers still need to run on your host. No production database was changed during this work. See <code>docs/VALIDATION_SAAS_20261202.md</code> for the exact evidence and limits.</p>
+<p>The complete 31-feature inventory remains in <code>docs/FEATURE_AUDIT.md</code>. The release adds the requested SaaS controls; it does not certify every possible global-enterprise requirement. SAML/SCIM, automatic tax/VAT handling, country-specific legal documents, multi-region failover and a formal security/accessibility audit are separate capabilities or launch work if your market requires them.</p>
+</section>
+<section id="saas" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.2</p><h1>SaaS behavior & roles</h1><p>Release <strong>20261202.2</strong> extends the supplied application rather than replacing it with a disconnected UI prototype. Existing processing, billing, review, workflow and organization flows remain in the source. New owner controls invoke server actions, protected storage and actual worker/provider integrations.</p>
+<h2>Permission model</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>SaaS owner</th>
+<th>Other platform administrator</th>
+<th>Organization owner/admin</th>
+<th>Creator</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Configure global SMTP, payments, storage, site theme and runtime</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Provision customer accounts and temporary credentials</td>
+<td>Yes</td>
+<td>No</td>
+<td>No global provisioning</td>
+<td>Own signup/invitation only</td>
+</tr>
+<tr>
+<td>Grant/revoke complimentary allowances</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>View platform operations/support appropriate to administrator role</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Own support/workspace only</td>
+<td>Own support/workspace only</td>
+</tr>
+<tr>
+<td>Invite and manage organization members/creative teams</td>
+<td>Authorized organization roles</td>
+<td>Authorized organization roles</td>
+<td>Yes, within that organization</td>
+<td>No organization administration</td>
+</tr>
+<tr>
+<td>Change organization billing/ownership</td>
+<td>Authorized owning account</td>
+<td>Authorized owning account</td>
+<td>Organization owner; sensitive transfers require confirmation</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Upload/process/download personal files</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Access another member&#39;s private files automatically</td>
+<td>No automatic cross-user media endpoint access</td>
+<td>No automatic cross-user media endpoint access</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Access explicitly shared reviews/templates</td>
+<td>According to share permission</td>
+<td>According to share permission</td>
+<td>According to share permission</td>
+<td>According to share permission</td>
+</tr>
+</tbody></table></div>
+<p>The product owner is identified by both the platform administrator role and the <code>is_owner</code> flag on an active account. A new organization administrator has the ordinary application <code>user</code> role and an organization role. Organization membership does not confer provider configuration, grant authority or private-file access.</p>
+<p>Legacy administrator routes that could alter account limits, create users, change passwords or save provider settings now also require the actual SaaS owner. Installation backups expose encrypted configuration and key material, so their creation/restore/download controls are owner-only. Existing operational/support administration remains distinct from organization membership.</p>
+<h2>Accounts and credentials</h2>
+<p><code>app/saas-owner.php</code> implements three provisioning types: individual creator, new organization, and member of an existing organization. A new organization gets its profile and General creative team. Existing-organization creation checks seat capacity, including reserved invitation seats, before adding the user and linked team membership.</p>
+<p>Temporary passwords are hashed, never saved as readable account fields. Generated credentials are returned once over the authenticated owner action. The console conceals them initially and clears plaintext when the dialog closes or navigation changes. New and reset users cannot call protected main or editor APIs until they replace the temporary password. Main device tokens, editor tokens and sessions are revoked when credentials change; mirrored password hashes are updated.</p>
+<p>The forced-password screen preserves locally selected upload files through sign-in and blocks an upload before full workspace initialization. A mismatched or unchanged password is rejected. Both save and sign-out are disabled while the password request is pending, and successful replacement requires a new sign-in.</p>
+<p>The sample setup is an explicit owner action with an idempotency marker and unique demo identifiers. The database migration itself creates no main login, fixed default password or unsolicited free grant. This prevents a public reusable administrator password from shipping in the release.</p>
+<h2>Complimentary access and charging</h2>
+<p>The <code>saas_grants</code> table records target, entitlement limits, creation/expiry/revocation and the owner reason. Grants may target a personal creator or an organization. An organization uses a shared monthly allowance; per-member storage and concurrent-task limits remain explicit. The owner can choose a finite video count or unlimited count.</p>
+<p>Grant-aware <code>account_plan()</code> feeds the same reservation and completion counters used by real processing. Access is not implemented by hiding a billing button or faking a plan label. The cleanup dispatcher and embedded branding dispatcher both evaluate the effective concurrency across the two engines. Media duration/dimension and storage limits also use the effective grant.</p>
+<p>Paid subscriptions and earlier manual-plan assignments are not deleted when a new grant is added. Revocation or expiry restores the underlying entitlement. Existing members are kept if the resulting seat limit is lower; invitations or new additions are constrained by the resulting capacity. A finite owner grant is one total per UTC calendar month for its target, not a separate allowance for every organization member unless the owner explicitly creates independent personal workspaces.</p>
+<p>The owner can issue free application access. Actual hosting, storage and payment-provider accounts remain services the operator configures separately; the code does not claim that unlimited video counts eliminate those resource costs.</p>
+<h2>Owner-managed configuration</h2>
+<p><code>app/saas-config.php</code> uses a section-specific allowlist. Unknown settings in a scoped request are rejected. Saved secrets are represented as booleans in read responses, and a blank password field preserves the saved value. Explicit removal is a separate choice. AES-GCM encryption uses the existing installation key, which the source ZIP preserves.</p>
+<p>Gmail uses the Gmail SMTP preset with the complete sender username and an app password. Custom SMTP supports the configured hostname, port and TLS mode. Tests send only to the owner or configured sender address. The UI distinguishes transport acceptance from inbox delivery. Provider settings require the current owner password and the existing MFA step-up policy.</p>
+<p>Stripe and Razorpay continue to use the application&#39;s actual checkout, signed-webhook, invoice, renewal/cancellation and refund/reconciliation flows. The console exposes their configured webhook URLs and verifies configured prices against provider records. Stripe API version is configurable; blank uses the merchant account&#39;s default, rather than an invented hard-coded version. Payment-method availability is determined by the connected merchant provider and its configuration.</p>
+<p>The runtime form validates absolute executable paths that exist and are executable on the host. It sets PHP, FFmpeg, FFprobe and Python overrides for both engines. Paths take effect in newly started processes; a supervisor restart is required after changing them. The user interface does not claim that typing a path installs a binary or grants hosting process permission.</p>
+<h2>Themes and landing page</h2>
+<p>Paper and Ivory are light presets; Midnight retains a dark option. The owner selects the default through Appearance. An individual browser can choose another theme without modifying the default for other visitors. A synchronous head script applies the selected theme before initial paint, and storage events synchronize same-origin embedded views and browser tabs.</p>
+<p>The branding editor continues to control product name, logos, fonts, accent colors, public images and editable copy. The light presets supply suitable light surfaces/text while keeping published logo/accent choices. The logo treatment avoids placing the original dark logo asset directly on an unreadable light surface.</p>
+<p>The landing page now explains the actual workflow and account types with usable actions: upload, clean/repair, brand/caption, review/deliver, choose a plan or open the studio. It includes the existing illustrated comparison and labels its demonstration nature. It does not fill space with invented customers, fabricated testimonials or fake processing metrics.</p>
+<h2>Processing and maintenance</h2>
+<p><code>worker/suite.php</code> supervises cleanup, branding, cloud transfer and account-maintenance processes. Cleanup is now a configurable job pool instead of a single serial render loop. Each child holds a database job lease and executes the existing render/quality/retry logic. Only one active cleanup task can operate on a particular media item. Unexpected exits are recovered without taking over a still-leased child.</p>
+<p>Worker capacity and account entitlement are separate limits. The processing setup allows 1–8 cleanup workers, 1–8 branding workers and 1–16 encoder threads. A grant can permit more parallel tasks than a small host should run; actual CPU, RAM and disk capacity determine useful settings. Increasing encoder threads multiplies resource use across concurrent renders.</p>
+<p>Large cloud transfers and SMTP/payment maintenance run outside the supervisor&#39;s heartbeat loop. The media lock protects dispatch, periodic cleanup/imports, workflow/retention maintenance and backup operations. Cloud and account-maintenance locks prevent restore from changing catalog/credentials while those workers are using them. Post-render retention is deferred to the guarded supervisor.</p>
+<h2>Cloud storage scope</h2>
+<p>The S3/GCS integration is a private <strong>source/output mirror with authenticated restoration</strong>. It streams original uploads and completed outputs to the configured bucket and retains local working files for FFmpeg. It supports multiple saved profiles, tested activation, retries, provider changes without losing the previous profile records, and deletion of tracked remote versions.</p>
+<p>It is not a bucket filesystem mount, browser-to-bucket multipart uploader, or automatic local-disk eviction system. Restoring a missing original/output does not rebuild every derived SVG/GIF render, thumbnail, caption model or archive cache. Advanced processing still needs its local derivatives or a media-inclusive backup. Detailed limits, permissions and validation steps are in <code>docs/CLOUD_STORAGE.md</code>.</p>
+<p>The source/output access check is repeated around restoration. Expired, trashed, deleted, inactive or differently owned resources do not become accessible merely because a cloud copy exists. Account-data export includes the account&#39;s own cloud metadata and personal complimentary grants without provider keys or object paths. Account erasure queues managed remote deletion and remains pending until it completes.</p>
+<h2>Backup and restore boundaries</h2>
+<p>New backups use format 9 and contain the SaaS/cloud tables plus the matching application keys. Backup restore freezes its table list before deleting settings, so conditionally included tables cannot disappear from the insertion phase. Cloud-connected recovery requires a media-inclusive backup containing the current tracked cloud catalog.</p>
+<p>Restoring an older cloud catalog is refused if it would lose a currently tracked nondeleted object or change its storage/account/source identity. Compatible current credentials are re-encrypted for the restored key. Historical cloud readiness is cleared and the restored profiles are disabled. Remote reads, uploads and deletions stay paused until the owner enables, tests and explicitly activates the intended private connection. This is deliberate reconciliation, not proof that an old remote object still exists.</p>
+<p>Older pre-SaaS backups should be restored into their matching previous application version, then upgraded. A database dump alone does not replace the corresponding key files and media. Perform recovery drills on isolated copies with separate cloud resources; do not let a staging copy operate against production objects without deliberate owner activation.</p>
+<h2>Code map</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Main files</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owner actions and grants</td>
+<td><code>app/saas-owner.php</code>, <code>app/saas-auth.php</code>, <code>app/saas-api.php</code>, <code>app/product.php</code></td>
+</tr>
+<tr>
+<td>Configuration and secret handling</td>
+<td><code>app/saas-config.php</code>, <code>app/product.php</code>, <code>app/operations.php</code>, <code>app/billing.php</code></td>
+</tr>
+<tr>
+<td>Organization and team lifecycle</td>
+<td><code>app/organizations.php</code>, <code>app/billing-v9.php</code>, <code>public/assets/workspaces.js</code></td>
+</tr>
+<tr>
+<td>Owner console and themes</td>
+<td><code>public/assets/saas-console.js</code>, <code>public/assets/saas-themes.js</code>, <code>public/assets/saas-themes.css</code></td>
+</tr>
+<tr>
+<td>Public site</td>
+<td><code>public/index.php</code>, <code>public/site-layout.php</code>, <code>public/assets/site.js</code>, <code>public/assets/revupix-site.css</code></td>
+</tr>
+<tr>
+<td>Cloud transport/lifecycle/recovery</td>
+<td><code>app/cloud-storage.php</code>, <code>app/cloud-backup.php</code>, <code>modules/brand/app/cloud-media.php</code>, <code>worker/cloud.php</code></td>
+</tr>
+<tr>
+<td>Parallel jobs and coordination</td>
+<td><code>worker/queue.php</code>, <code>worker/cleanup-job.php</code>, <code>app/cleanup-worker.php</code>, <code>app/scheduler-v8.php</code>, <code>worker/suite.php</code></td>
+</tr>
+<tr>
+<td>Schema and diagnostics</td>
+<td><code>bin/migrate-workspaces.php</code>, <code>bin/migrate-saas.php</code>, <code>bin/migrate-cloud-storage.php</code>, <code>app/hosting-schema.php</code>, <code>bin/check-saas.php</code></td>
+</tr>
+<tr>
+<td>Exact existing-database SQL</td>
+<td><code>database/u328475485_watermark_update.sql</code>, generated by <code>bin/build-update-sql.py</code></td>
+</tr>
+</tbody></table></div>
+<h2>Remaining launch work</h2>
+<p>The implementation is supplied for the requested flows. The operator still needs to complete host-specific configuration and acceptance: PHP/database execution, real-browser layout/accessibility checks, media exports, SMTP inbox delivery, merchant sandbox/live onboarding, private bucket IAM and transfer tests, background-process supervision and a restore rehearsal.</p>
+<p>The release does not include SAML/SCIM enterprise identity, automatic worldwide tax/VAT determination/remittance, a translated interface for every market, multi-region failover, direct multipart cloud uploads or automatic complete derivative-cache reconstruction. These should be separately specified if required. Existing MFA, account recovery, scoped tokens, role permissions, audit history, subscription lifecycle, support and account-data requests provide the current SaaS baseline; they are not a certification of legal or security compliance.</p>
+</section>
+<section id="workspace" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.2</p><h1>Creator, organization & teams</h1><p>This update keeps the existing Core PHP/MySQL architecture. One account can belong to one organization at a time. A creator can create an organization later, and a member can return to a personal creator workspace by leaving. The organization owner must transfer ownership before leaving.</p>
+<h2>Apply the database update</h2>
+<p>Use the administrator&#39;s <strong>Apply database update</strong> page included in this release, or run the following from the application root:</p>
+<pre><code class="language-sh">php bin/migrate-workspaces.php
+</code></pre>
+<p>The migration adds columns and indexes, records <code>workspace_schema_version = 1</code>, and creates a General creative team for existing organizations whose active owner is still a member. Existing active organization members join that team. It preserves existing users, personal files, billing records, purchased seat counts and independent creative teams. Repeating the migration does not create duplicate teams or reset settings.</p>
+<p>The migration does not replace <code>config/local.php</code>, encryption keys, uploads or output files. New workspace endpoints return an explicit upgrade-required response until all required columns are present. Existing sign-in remains available so an administrator can perform the upgrade.</p>
+<h2>Creator setup</h2>
+<p>Creators can set their full name, workspace display name and time zone. The completion state is stored on the account. New registration creates the account and its selected creator/organization setup in one transaction, so invalid organization data does not leave a partially registered account.</p>
+<h2>Organization setup</h2>
+<p>An organization profile contains its display name, legal name, website, industry, country, time zone, description and billing email. The billing email is available through organization management only; common account responses do not expose it to members.</p>
+<p>New organizations receive five starter collaboration seats, including the owner. These seats do not grant a paid video allowance. Existing organizations retain their current seat count; their existing fallback policy is preserved. Paid seat capacity and a scheduled reduction are still enforced by the billing subsystem. Entitlement reconciliation returns a new organization to its saved starter-seat baseline when no paid coverage applies.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Organization role</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owner</td>
+<td>Organization profile, invitations, administrator roles, members, organization teams, billing and ownership transfer</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Organization profile, member invitations, ordinary member removal and organization team management</td>
+</tr>
+<tr>
+<td>Member</td>
+<td>Organization directory, assigned creative teams and own personal workspace</td>
+</tr>
+</tbody></table></div>
+<p>Only the owner can invite or promote an organization administrator, remove another administrator or transfer ownership. A global product-administrator role does not grant membership in another customer&#39;s organization.</p>
+<h2>Invitations and seats</h2>
+<p>Invitations are bound to an email address, expire after seven days and use a cryptographically random token stored only as a hash. The invited person must sign in or register using the same email address. Invitation creation, renewal, revocation and acceptance lock the organization record while checking membership and capacity.</p>
+<p>Active pending invitations reserve seats. Reinviting the same email or renewing an invitation invalidates previous links and keeps one pending reservation. Revoking an invitation releases its reservation. A subscription reduction may leave more reservations than future seats; acceptance checks the current effective capacity again and does not overfill it.</p>
+<p>Invitation email is optional. The response always provides a copyable link; an SMTP failure does not discard the invitation or report it as successfully emailed. Public registration continues to follow the installation&#39;s registration and email-verification policy.</p>
+<p>Creating or joining an organization does not cancel an existing personal payment subscription. Accounts with one must explicitly acknowledge this before changing membership.</p>
+<h2>Creative teams</h2>
+<p>New organizations include a General team. New accepted members join its active default team as editors unless a different valid team role was selected when inviting. Owners or organization administrators can create additional teams, rename them, assign organization members, archive them and restore them.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Creative role</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Manager</td>
+<td>Team settings and membership; publish, review and use shared work</td>
+</tr>
+<tr>
+<td>Editor</td>
+<td>Publish and use shared work</td>
+</tr>
+<tr>
+<td>Reviewer</td>
+<td>Review shared publications</td>
+</tr>
+</tbody></table></div>
+<p>The team owner remains a manager. Organization members and creative team members are separate roles: becoming an organization administrator does not silently publish a person&#39;s files. Shared work is explicitly published through the existing creative editor.</p>
+<p>Archived teams keep their records and publications, but the editor denies access while archived. A departed or removed organization member loses access to every organization-linked team. Their shared publications are marked revoked; personal media and publication records remain intact. Their independent creative teams remain unchanged. Team ownership held by a departing member moves to the current organization owner so the organization is not stranded.</p>
+<p>Existing independent creative teams remain available in the shared-workspace editor. Organization-linked membership changes are performed from <strong>Organization &amp; team</strong>, where organization boundaries and lifecycle rules are enforced consistently.</p>
+<h2>Validation</h2>
+<p><code>tests/workspaces.php</code> contains database-backed checks for migration repetition, creator setup, organization creation/profile changes, role permissions, email-bound invitation acceptance, renewal/revocation, reserved seats, archived teams, cross-organization access, member removal and personal-subscription acknowledgement.</p>
+<p>Run it only from an isolated application copy connected to a separately installed database named <code>revupix_workspace_test_</code> followed by eight hexadecimal characters:</p>
+<pre><code class="language-sh">WORKSPACE_TEST_ALLOW=1 php tests/workspaces.php
+</code></pre>
+<p>The script refuses a production or generally named database, and its domain fixtures are rolled back. Migration DDL runs before that fixture transaction. Passing the domain script does not replace browser, mail-delivery or payment-provider acceptance tests. The release report states which checks were actually executed in the build environment.</p>
+</section>
+<section id="features" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.2</p><h1>Feature inventory & pending work</h1><p><strong>Review date:</strong> 2 December 2026. <strong>Release:</strong> 20261202.2. <strong>Source:</strong> the supplied <code>_public_html (1).zip</code> and the workspace/SaaS update built from it. Follow <code>START_HERE_SAAS_20261202.md</code> for this release.</p>
+<h2>What the review found</h2>
+<p>The application is substantially implemented. Its 31-item catalogue is backed by processing, account, billing, collaboration, and administration code. However, the original organization screen exposed only a name, members, invitations, and a few actions. Creator onboarding, organization settings, invitation management, organization roles, and linked creative-team management were incomplete as a product experience. The workspace update addresses that connected workflow. The expanded SaaS release adds owner configuration, secure account provisioning, complimentary access, themes, a richer landing page, parallel workers and managed private cloud storage.</p>
+<p>The screenshots showing zero completed files, no support requests, no invoices, and no subscriptions are consistent with real empty account activity. These screens should guide the first action; adding fictitious records would make them misleading. A payment history will remain empty until an actual subscription/payment exists, and support remains empty until someone opens a request.</p>
+<p>The original top-bar worker indicator could remain stale while Operations displayed a fresh result. Cleanup and branding also have separate worker heartbeats. The update presents these states consistently. Five accidental root endpoint copies referenced files outside the application directory; they now redirect to the canonical <code>/public/</code> endpoint while preserving API request methods and query strings.</p>
+<p><strong>Verification boundary:</strong> source inspection and local JavaScript checks are evidence of code presence and navigation integrity. They do not prove live MySQL transactions, server rendering, email delivery, merchant checkout, or external integrations. PHP and MySQL executables were unavailable in the review environment. Run the supplied hosting validation steps after deploying.</p>
+<h2>Complete planned feature inventory</h2>
+<p>The catalogue below uses the application’s actual feature names. “Implemented” means a corresponding UI and server/worker path were found; it does not mean every feature was exercised on your hosting account.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Planned feature</th>
+<th>Current implementation and practical limits</th>
+<th>Source evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Automatic watermark removal</td>
+<td>Implemented automatic detection and batch cleanup. Detection is specialized for supported corner marks; uncertain/no-match results need review. It does not guarantee removal of every watermark.</td>
+<td><code>app/automatic.php</code>, <code>bin/auto_detect.py</code>, <code>app/processing.php</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Automatic video repair</td>
+<td>Implemented timing repair, audio timestamp correction, brightness-flicker reduction, and cleanup stabilization. It cannot recreate missing footage or destroyed detail.</td>
+<td><code>app/video-care.php</code>, <code>bin/video_health.py</code>, <code>app/processing.php</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Previews &amp; comparison</td>
+<td>Implemented short previews, original/result comparison, result playback, and processing reports. A real completed file is needed for comparison.</td>
+<td><code>public/assets/studio.js</code>, <code>public/assets/pages.js</code>, <code>app/quality.php</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Precise removal controls</td>
+<td>Implemented up to eight normalized areas with timing, tracking, and enhanced reconstruction. Tracking can report loss rather than silently claim success.</td>
+<td><code>app/product.php</code>, <code>app/processing.php</code>, <code>public/assets/studio.js</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Saved removal presets</td>
+<td>Implemented named preset save, list, reuse, and delete. Empty until a user saves a preset.</td>
+<td><code>public/product-api.php</code>, <code>public/assets/pages.js</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Batch queue &amp; output settings</td>
+<td>Implemented multi-file uploads, queue priorities, cancellation, retry/reprocess, resolution/quality/audio settings, and naming patterns. Requires running processing workers.</td>
+<td><code>public/api.php</code>, <code>public/product-api.php</code>, <code>worker/queue.php</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Add your own watermark</td>
+<td>Implemented image/video projects with layered logos, text, QR assets, position, resize, rotation, opacity, timing, and export. The single-project route supports images; the video-batch route is specifically for videos.</td>
+<td><code>modules/brand/app/engine.php</code>, <code>modules/brand/app/studio-export.php</code>, <code>public/brand/assets/app.js</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Watermark a video batch</td>
+<td>Implemented saved batch workspaces, shared layouts, portrait/landscape/square variants, preview, export, and progress.</td>
+<td><code>modules/brand/app/batch.php</code>, <code>modules/brand/app/premium-batch.php</code>, <code>public/brand/assets/batch-studio.js</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Brand kits &amp; saved styles</td>
+<td>Implemented logo libraries, reusable brand-kit definitions, presets, and saved layouts. Starts empty until a brand is created.</td>
+<td><code>modules/brand/app/studio-api.php</code>, <code>public/brand/assets/studio-v3.js</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Fonts &amp; animated logos</td>
+<td>Implemented custom font/asset import, SVG and animated artwork handling, and lower thirds. Required Python/native rendering libraries must be installed. Font licensing remains the operator’s responsibility.</td>
+<td><code>modules/brand/app/premium-assets.php</code>, <code>modules/brand/bin/premium-media.py</code>, <code>public/brand/assets/premium.js</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Captions &amp; subtitles</td>
+<td>Implemented local transcription, supported language selection, English translation, editable SRT timing/text, and caption application. Local Whisper models are intentionally excluded from the source archive.</td>
+<td><code>modules/brand/app/premium-api.php</code>, <code>modules/brand/app/studio-api.php</code>, <code>modules/brand/bin/setup-transcription.py</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Smart placement &amp; checks</td>
+<td>Implemented local image/face/edge analysis, placement suggestions, and branded output quality tasks. Requires the local analysis libraries and worker.</td>
+<td><code>modules/brand/app/premium-tasks.php</code>, <code>modules/brand/bin/premium-media.py</code>, <code>public/brand/assets/premium.js</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Downloads &amp; ZIP exports</td>
+<td>Implemented protected individual output download, cleanup ZIPs, branded archives, and resumable media responses. Empty until processing succeeds.</td>
+<td><code>public/file.php</code>, <code>public/download.php</code>, <code>modules/brand/app/zip.php</code>, <code>modules/brand/app/premium-files.php</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Client review links</td>
+<td>Implemented expiring guest links, optional passwords, one/two-version comparison, timestamp/drawn comments, optional download, and revoke. Client comparison requires completed MP4 exports.</td>
+<td><code>modules/brand/app/client-review.php</code>, <code>modules/brand/app/premium-api.php</code>, <code>public/brand/client-review.php</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Private reviews</td>
+<td>Implemented invitations to an existing enabled account, review state, comments, and decisions. Media stays protected by review access checks.</td>
+<td><code>modules/brand/app/studio-api.php</code>, <code>modules/brand/app/studio.php</code>, <code>public/brand/assets/studio-v3.js</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Shared creative work</td>
+<td>Implemented manager/editor/reviewer roles, folders, versioned publications, manager locks, private working copies, and unpublish. Original creative-team membership was independent of organizations; the workspace update adds organization-linked team administration while preserving legacy independent teams.</td>
+<td><code>modules/brand/app/premium-teams.php</code>, <code>modules/brand/app/premium-api.php</code>, <code>app/organizations.php</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Organizations &amp; seats</td>
+<td>Original create/join/remove/leave and shared-plan allowances existed. The workspace update adds creator/organization onboarding, organization profiles and roles, invitation lifecycle, and linked team management. New organizations receive five starter collaboration seats without paid rendering entitlement. Existing organization seat limits are preserved; grants/paid billing obey actual plan limits.</td>
+<td><code>app/organizations.php</code>, <code>app/ownership-v9.php</code>, <code>app/billing-v9.php</code>, <code>public/assets/workspaces.js</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Cloud delivery &amp; integrations</td>
+<td>Existing optional Google Drive OAuth/upload, S3/WebDAV delivery, signed webhooks and translation remain. New owner-managed private AWS S3/GCS profiles mirror original uploads and finished outputs from both engines, with queue/retry, authorized restoration and lifecycle deletion. Local working files remain; direct multipart upload and automatic complete derivative reconstruction are not included. Real provider setup/testing is required.</td>
+<td><code>app/cloud-storage.php</code>, <code>worker/cloud.php</code>, <code>modules/brand/app/google-drive.php</code>, <code>modules/brand/app/premium-integrations.php</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td>Account security</td>
+<td>Implemented login/password flows, TOTP MFA, recovery codes, session/device revocation, CSRF protection, and permission checks. Remote signup and verified-email processing require working mail configuration when the administrator enables required email verification; deliberately disabling that policy permits signup without SMTP.</td>
+<td><code>app/security.php</code>, <code>public/api.php</code>, <code>public/product-api.php</code>, <code>public/assets/experience.js</code></td>
+</tr>
+<tr>
+<td>20</td>
+<td>Notifications &amp; support</td>
+<td>Implemented in-app notifications, optional completion emails, customer/staff ticket lists, replies/statuses, and linked result diagnostics. A clear empty inbox is expected before real events.</td>
+<td><code>app/experience.php</code>, <code>app/experience-api.php</code>, <code>public/assets/experience.js</code></td>
+</tr>
+<tr>
+<td>21</td>
+<td>Storage &amp; retention</td>
+<td>Implemented account storage accounting, unfinished-upload/temp/backup cleanup, recycle/purge controls for branded content, and source lifecycle retention. Free video retention is configurable; paid/complimentary policy differs.</td>
+<td><code>app/retention-v8.php</code>, <code>app/policy-v8.php</code>, <code>app/suite-storage.php</code>, <code>modules/brand/app/premium.php</code></td>
+</tr>
+<tr>
+<td>22</td>
+<td>Plans &amp; daily usage</td>
+<td>Implemented daily/free and billing-period counters, reservations, organization shared allowance, plan cards, Stripe/Razorpay checkout, webhooks, invoices, renewals, cancellation, and subscription changes. Prices/merchant keys/webhooks require configuration.</td>
+<td><code>app/billing.php</code>, <code>app/billing-v9.php</code>, <code>app/billing-lifecycle.php</code>, <code>public/assets/pages.js</code></td>
+</tr>
+<tr>
+<td>23</td>
+<td>Chrome companion</td>
+<td>Implemented extension upload, restricted revocable pairing token, resume, and queue actions. Unpacked install is supplied; store publication needs your developer account and approval.</td>
+<td><code>extension/manifest.json</code>, <code>extension/uploader.js</code>, <code>public/extension.php</code></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Saved automatic workflows</td>
+<td>Implemented saved cleanup/repair/branding/caption/export-format workflows with durable run state and recovery. Caption steps require a local model; branding steps require a saved project.</td>
+<td><code>app/workflows-v8.php</code>, <code>app/workflows-v9.php</code>, <code>app/batch-autofinish.php</code>, <code>public/assets/v8.js</code></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Unified project timeline</td>
+<td>Implemented searchable activity from owned uploads, cleanup work, and branded exports. Empty until the account has activity.</td>
+<td><code>app/v8-api.php</code>, <code>public/assets/v8.js</code></td>
+</tr>
+<tr>
+<td>26</td>
+<td>Recover interrupted uploads</td>
+<td>Implemented stored upload identities, offset/chunk checks, pending-upload discovery, and resume after the user reselects the same file.</td>
+<td><code>public/api.php</code>, <code>app/v8-api.php</code>, <code>public/assets/v8.js</code>, <code>public/assets/studio.js</code></td>
+</tr>
+<tr>
+<td>27</td>
+<td>Account data requests</td>
+<td>Implemented personal-data export, deletion request, admin review/preflight, ownership checks, durable erasure jobs, and transfer ownership. Deletion is a separate explicit operation.</td>
+<td><code>app/privacy-api.php</code>, <code>app/privacy-v9.php</code>, <code>app/ownership-v9.php</code>, <code>public/assets/v8.js</code></td>
+</tr>
+<tr>
+<td>28</td>
+<td>Audio care</td>
+<td>Implemented loudness normalization, peak limiting, timestamp/offset repair, and optional denoise in saved workflows. Lost/clipped source detail is not reconstructable.</td>
+<td><code>app/video-care.php</code>, <code>app/workflows-v9.php</code>, <code>bin/video_health.py</code></td>
+</tr>
+<tr>
+<td>29</td>
+<td>Complimentary company access</td>
+<td>Owner-only personal/organization grants now support finite shared monthly counts or unlimited counts, seats, storage, per-member cross-engine concurrency, media limits, expiry, reason and revocation. Underlying paid access is preserved. Separate owner-triggered validation accounts get explicit free grants; no universal default password is shipped.</td>
+<td><code>app/saas-owner.php</code>, <code>app/owner-grants.php</code>, <code>app/product.php</code>, <code>public/assets/saas-console.js</code></td>
+</tr>
+<tr>
+<td>30</td>
+<td>Folder automation &amp; workers</td>
+<td>Implemented approved server-side folder roots, stable-file discovery/import, saved workflows, supervisor, workers, recovery, and capacity controls. A browser cannot substitute for a host background process.</td>
+<td><code>worker/suite.php</code>, <code>worker/queue.php</code>, <code>app/hosting-tools.php</code>, <code>app/operations.php</code></td>
+</tr>
+<tr>
+<td>31</td>
+<td>Operations &amp; backups</td>
+<td>Implemented queue/disk/customer metrics, retries, operational policy, cleanup, combined record/media backups, restore safeguards, and launch checks. Backup/restore must be validated on the chosen host.</td>
+<td><code>app/experience.php</code>, <code>app/operations.php</code>, <code>app/release.php</code>, <code>public/assets/experience.js</code></td>
+</tr>
+</tbody></table></div>
+<h2>Additional requested SaaS work in release 20261202.2</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Implemented behavior</th>
+<th>Source evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Landing-page remodel</td>
+<td>More substantial workflow, product, creator/team, batch and delivery sections; real configured plans and working entry actions. No fabricated usage statistics or customer logos.</td>
+<td><code>public/index.php</code>, <code>public/assets/revupix-site.css</code>, <code>public/assets/site.js</code></td>
+</tr>
+<tr>
+<td>Multiple themes</td>
+<td>Paper and Ivory light themes, Midnight dark, owner default, personal browser selection and embedded-editor synchronization. Existing logo/color/font configuration remains available.</td>
+<td><code>public/assets/saas-themes.js</code>, <code>public/assets/saas-themes.css</code>, <code>app/brand-settings.php</code></td>
+</tr>
+<tr>
+<td>SaaS owner workspace</td>
+<td>Nine connected sections for overview, accounts, grants, email, payments, cloud, appearance, processing and general site settings. Sensitive actions require the actual owner and current-password/MFA checks.</td>
+<td><code>app/saas-api.php</code>, <code>app/saas-config.php</code>, <code>public/assets/saas-console.js</code></td>
+</tr>
+<tr>
+<td>Customer provisioning</td>
+<td>Personal creators, new organizations and members/admins of existing organizations, with seat checks and linked teams. Ordinary organization admins never become platform owners.</td>
+<td><code>app/saas-owner.php</code>, <code>app/organizations.php</code></td>
+</tr>
+<tr>
+<td>First-login security</td>
+<td>One-time displayed generated/custom temporary passwords, mandatory replacement before protected APIs, token/session revocation and editor-hash synchronization.</td>
+<td><code>app/saas-auth.php</code>, <code>app/bootstrap.php</code>, <code>public/assets/studio.js</code></td>
+</tr>
+<tr>
+<td>Validation workspaces</td>
+<td>Explicit owner action creates one personal creator and two organizations with separate admin/creator logins: five accounts in total. Repeated setup creates no duplicates.</td>
+<td><code>app/saas-owner.php</code>, <code>bin/create-demo-workspaces.php</code></td>
+</tr>
+<tr>
+<td>Configurable email/payments</td>
+<td>Gmail/custom SMTP, encrypted secrets and a transport test; Stripe and Razorpay keys, webhook addresses and price-read checks; merchant/inbox acceptance remains necessary.</td>
+<td><code>app/saas-config.php</code>, <code>app/operations.php</code>, <code>app/billing.php</code></td>
+</tr>
+<tr>
+<td>Real parallel execution</td>
+<td>Separate cleanup job processes plus the branding pool, cross-engine account concurrency, owner-adjustable worker counts and separate long-running cloud/account maintenance.</td>
+<td><code>worker/queue.php</code>, <code>worker/cleanup-job.php</code>, <code>worker/cloud.php</code>, <code>worker/maintenance.php</code>, <code>app/scheduler-v8.php</code></td>
+</tr>
+<tr>
+<td>Connected recovery</td>
+<td>Backup format 9 includes SaaS/cloud records. Restore preserves current cloud identities/credentials, refuses unsafe catalog rollback, holds cloud work until revalidation, and requires media for active cloud recovery.</td>
+<td><code>app/operations.php</code>, <code>app/cloud-backup.php</code></td>
+</tr>
+<tr>
+<td>Exact database handoff</td>
+<td>Incremental SQL specifically for <code>u328475485_watermark</code>, guarded additive schema, transactional organization backfill, final diagnostics and reproducible source hashes.</td>
+<td><code>database/u328475485_watermark_update.sql</code>, <code>bin/build-update-sql.py</code></td>
+</tr>
+</tbody></table></div>
+<h2>Original gaps addressed by this update</h2>
+<ol>
+<li>No connected choice between a personal creator workspace and organization setup.</li>
+<li>Organization profile/settings and membership roles were absent from the main product.</li>
+<li>Pending invitations lacked practical management such as revoke and resend; invitation sign-in return routing was incomplete.</li>
+<li>Creative-team membership and organization membership were presented as disconnected features. Existing organizations now receive a real General team; existing independent creative teams remain independent. Removing a member revokes linked publications and team access without deleting the account or its personal source files.</li>
+<li>Worker information could differ between the top bar and Operations because their refresh behavior differed.</li>
+<li>Administration, support, tools, and billing surfaces gave little guidance when an account had no activity.</li>
+<li>Five stray application-root endpoints used incorrect relative includes instead of canonical public endpoints.</li>
+<li>The uploaded tree contained nested copies of the whole project; an overwrite package must contain the actual runtime tree and preserve private configuration/media.</li>
+<li>Personal-data export now includes the new workspace profile, the account’s own memberships and its addressed organization invitations, with tokens and other invitees excluded.</li>
+</ol>
+<h2>What still needs deployment or real-service validation</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Remaining item</th>
+<th>What must be done</th>
+<th>Completion evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Database migration</td>
+<td>Apply the combined workspace/SaaS/cloud update to the existing Revupix database and rerun it once to confirm idempotency. Keep existing users/media/settings.</td>
+<td>SQL reports <code>UPDATE COMPLETE 20261202.2</code>, <code>committed=1</code>; owner/creator/organization screens load and rerun makes no duplicate members/teams.</td>
+</tr>
+<tr>
+<td>PHP/MySQL integration</td>
+<td>Run actual creator signup, org setup, invitation acceptance, role changes, archive/restore, and member removal against the hosting database.</td>
+<td>Two or more separate accounts demonstrate the intended permissions and rejected unauthorized actions.</td>
+</tr>
+<tr>
+<td>Background processing</td>
+<td>Configure PHP CLI, FFmpeg/FFprobe, Python libraries, and the unified worker; confirm host permits persistent processes or the documented supervisor setup.</td>
+<td>Supervisor, cleanup, and branding health are fresh; a real image and video finish successfully.</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>Configure SMTP sender/authentication/TLS and confirm inbox delivery; test verification, password reset, invitation, and completion notices.</td>
+<td>Real test message and auth/invitation links work from a second session.</td>
+</tr>
+<tr>
+<td>Billing</td>
+<td>Configure actual priced plans and Stripe/Razorpay credentials/webhooks, or deliberately use owner-granted company access.</td>
+<td>Sandbox checkout, signed webhook, plan/seat update, invoice, cancellation, and refund scenarios reconcile.</td>
+</tr>
+<tr>
+<td>Local captions and advanced assets</td>
+<td>Install the appropriate local Whisper models and image/font/SVG libraries.</td>
+<td>Short local speech transcription and an SVG/custom-font export complete on the server.</td>
+</tr>
+<tr>
+<td>Cloud services</td>
+<td>Configure each intended private S3/GCS bucket and optional delivery connector; test permissions, upload/download, credential rotation, retry and lifecycle deletion.</td>
+<td>Source/output copies are private; missing staging copies restore with matching checksums; wrong-account access fails; deletion errors remain visible.</td>
+</tr>
+<tr>
+<td>Production URL and policy</td>
+<td>Save the final HTTPS public URL, business identity, contact/support and refund policy, and approved folder paths.</td>
+<td>Login/email/review/payment callback links resolve to the correct site and public pages show your real details.</td>
+</tr>
+<tr>
+<td>Backup recovery</td>
+<td>Make a media-inclusive backup and perform a restore rehearsal on an isolated staging copy. Keep cloud catalogs current; arbitrary older or metadata-only cloud recovery is deliberately refused.</td>
+<td>Accounts, encrypted configuration, sources and outputs survive; sessions are invalidated; cloud operations stay held until owner revalidation.</td>
+</tr>
+<tr>
+<td>Chrome store listing</td>
+<td>Optional publication of the supplied companion extension.</td>
+<td>Approved listing URL saved in Administration; unpacked installation can be used beforehand.</td>
+</tr>
+</tbody></table></div>
+<p>No merchant keys, email credentials, caption models, successful payments, or customer activity are invented by the code update.</p>
+<h2>Checks performed on the final source</h2>
+<ul>
+<li>All 27 canonical browser JavaScript files passed <code>node --check</code> after the SaaS update.</li>
+<li>All 31 catalogue destinations resolved to a main route, an accepted embedded-editor route, or the supplied extension page.</li>
+<li>All 39 static JavaScript/CSS references across the main studio, landing page and embedded editor pointed at existing files; five root redirects preserve the canonical request contract.</li>
+<li>Fifteen Node suites passed, including the existing eleven regressions and the new SaaS frontend, cloud source, incremental SQL and schema-index suites.</li>
+<li>Detailed new checks include 62 SaaS frontend contracts, 40 cloud source contracts, 38 SQL source/safety contracts and 31 index-readiness contracts. Existing checks include 33 workspace contracts and 10 authentication-return cases.</li>
+<li>The generated SQL matches the canonical migration definitions: 32 added columns, five added indexes, three new tables, 83 relevant final columns and 15 final indexes.</li>
+<li>The original 16 embedded-editor asset files in <code>public/brand/assets</code> matched their <code>modules/brand/public/assets</code> counterparts. Updated files in either tree must remain synchronized.</li>
+</ul>
+<p>These are source and JavaScript checks. They do not replace the hosted validation above. The current report is <code>docs/VALIDATION_SAAS_20261202.md</code>; the earlier <code>VALIDATION_20261202.md</code> records the first workspace-only release.</p>
+<h2>Capabilities not included in this scope</h2>
+<p>SAML/SCIM enterprise identity, automatic worldwide tax/VAT handling, translations for every market, multi-region failover, direct multipart cloud upload and automatic reconstruction of every derived media cache are not implemented by this release. A formal security, accessibility or legal compliance assessment is also not implied by source review. These require a separately defined scope if your launch needs them.</p>
+<h2>Test isolation</h2>
+<p>Many historical PHP tests explicitly require the database name <code>watermark_remover_v2_dev</code> and a server at <code>http://127.0.0.1:8097/</code>. Some create/delete fixtures, restore backups, or change settings and depend on JSON fixtures from earlier suites. Run them only against an isolated development database. Do not run reset/restore tests against your existing production data.</p>
+</section>
+<section id="cloud" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.2</p><h1>S3 & Google Cloud Storage</h1><h2>What the application implements</h2>
+<p>The SaaS owner can save encrypted AWS S3 or Google Cloud Storage credentials, test a private bucket, activate a storage profile, queue existing media, inspect transfer status and retry failures. Personal and organization users receive account-scoped status without credentials, bucket names or object keys. Organizations do not receive access to another member’s private media merely because they share a subscription.</p>
+<p>The application copies original uploads and finished outputs from both the cleanup and branding engines into the selected bucket. A separate cloud worker processes a database queue and discovers files created through existing upload/import/render paths. Local files remain available to FFmpeg and existing download routes. When an authorized file request finds a missing local copy, the application can restore the matching cloud version, check its size and SHA-256 digest, and publish the local cache file atomically.</p>
+<p>This release implements cloud <strong>mirroring and restoration</strong>. It does not evict local working files automatically, mount a bucket as a filesystem, upload directly from the browser, or implement resumable/multipart provider uploads. A transfer supports 1 byte through 5 GiB and retries the whole file after an interrupted transfer. Large transfers run outside the media supervisor so their network wait does not stop its heartbeat.</p>
+<p>No bucket is made public, and no public download link is generated. Requests use authenticated provider APIs over HTTPS. AWS requests use Signature Version 4; Google requests use an RS256 service-account assertion exchanged at the fixed Google OAuth token endpoint. Credentials are encrypted using the installation’s existing AES-256-GCM application key.</p>
+<h2>AWS S3 setup</h2>
+<ol>
+<li>Create or select a general-purpose S3 bucket. Record its exact region. Access points, directory buckets, custom S3-compatible endpoints and arbitrary URLs are outside this adapter’s scope.</li>
+<li>Enable all four bucket-level <strong>Block Public Access</strong> controls. Remove any public bucket policy. The application verifies the bucket controls and the policy status before enabling transfers, and periodically rechecks them before uploads.</li>
+<li>Give the application identity the bucket permissions <code>s3:GetBucketPublicAccessBlock</code>, <code>s3:GetBucketPolicyStatus</code> and <code>s3:ListBucket</code>. The last permission lets object existence checks distinguish missing objects from access denial.</li>
+<li>Limit object permissions to the selected prefix: <code>s3:PutObject</code>, <code>s3:GetObject</code>, <code>s3:GetObjectVersion</code>, <code>s3:DeleteObject</code> and <code>s3:DeleteObjectVersion</code>. For a prefix of <code>revupix</code>, the object resource is <code>arn:aws:s3:::YOUR_BUCKET/revupix/*</code>. Use the appropriate partition ARN for noncommercial partitions.</li>
+<li>In the owner console, enter the bucket name, region, prefix, access key ID and secret. Temporary AWS credentials also require their session token. Renew temporary credentials before they expire. A new keypair clears the previous session token unless a replacement token is supplied.</li>
+<li>Save the profile, run its connection test, then activate it. The test verifies privacy and performs a small write/read/checksum/delete roundtrip.</li>
+</ol>
+<p>If the bucket enforces a customer-managed KMS key, the identity and key policy must also permit the corresponding encryption/decryption operations. This adapter does not create IAM policies, change bucket policies or weaken an existing encryption policy.</p>
+<h2>Google Cloud Storage setup</h2>
+<ol>
+<li>Create or select a bucket with <strong>uniform bucket-level access</strong> enabled and <strong>public access prevention explicitly set to enforced</strong>. An inherited setting alone is insufficient for this adapter’s local verification because it cannot prove the ancestor policy from bucket metadata.</li>
+<li>Create a service account with permission to read the bucket’s metadata and create, read and delete objects: <code>storage.buckets.get</code>, <code>storage.objects.create</code>, <code>storage.objects.get</code> and <code>storage.objects.delete</code>. Restrict its IAM binding to the selected bucket. Avoid granting broad project-owner privileges.</li>
+<li>Create a JSON key for that service account using your organization’s permitted key-management process. In the owner console, paste the complete service-account JSON, the bucket name and a prefix. The JSON must contain a valid RSA private key of at least 2048 bits. The backend ignores JSON-provided endpoint URLs and uses only its fixed Google endpoints.</li>
+<li>Save, test, and activate the profile. The test verifies the two privacy controls and performs the same private write/read/checksum/delete roundtrip.</li>
+</ol>
+<p>The OAuth request uses the storage read/write scope, without delegated-user impersonation or a general cloud-platform scope. Bucket IAM still determines the actual permissions. Uploaded files use provider checksum validation; restored files must also match the locally recorded SHA-256 digest.</p>
+<h2>Account isolation and file lifecycle</h2>
+<p>Every object is assigned a server-generated key under <code>PREFIX/accounts/MAIN_USER_ID/ENGINE/RESOURCE/VARIANT/RANDOM_ID</code>. Clients do not choose object keys or remote URLs. The local database maps the object to its owning main account and source version. Cleanup media resolves through the batch owner; embedded branding media resolves through the <code>suite_accounts</code> mapping.</p>
+<p>All restoration/download helpers recheck the current resource owner, active account, completion status, retention state, trash state and source version. They repeat the relevant checks after a remote download and before exposing the restored local file. An expired, deleted or trashed resource is therefore inaccessible even if its cloud deletion has not yet completed.</p>
+<p>The worker checks object lifecycles in bounded passes. Removed, expired, trashed or superseded sources enter a remote-deletion queue. Failed deletions remain visible as <code>delete_failed</code> and can be retried by the owner. Account suspension blocks access but does not delete a retained account’s files. Object rows intentionally have no cascading user foreign key, so account removal cannot erase the information needed to remove its remote objects.</p>
+<p>Conditional writes use immutable object keys to avoid creating another object version after a network retry. The returned S3 version ID or GCS generation is retained for reads and deletion. Provider-side retention locks, soft-delete windows, immutable policies or revoked delete permissions can still delay physical erasure. Configure bucket retention according to the service’s actual policy; the application does not override provider retention controls.</p>
+<p>Changing the active provider preserves old profiles so existing objects remain readable and deletable. An existing profile’s provider, bucket, region and prefix are immutable; create a new profile to change them. Credentials can be rotated within the original profile, and changed credentials must pass a new test. Disabling a profile prevents new upload processing but preserves the credentials needed for historical reads and deletion.</p>
+<h2>Integration and API contracts</h2>
+<p>Owner routes are handled through <code>cloud_storage_admin_action($action, $user, $data)</code>. The controller must enforce its normal session authentication, POST/CSRF rules and current-password confirmation for mutations. The library independently requires an active database user with both <code>role=admin</code> and <code>is_owner=1</code>.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Input</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>admin.saas.cloud.state</code> / <code>jobs</code></td>
+<td>Read-only</td>
+<td>Redacted profiles, selected provider, queue totals and recent status.</td>
+</tr>
+<tr>
+<td><code>admin.saas.cloud.save</code></td>
+<td><code>id</code> for edits; <code>provider</code>, <code>name</code>, <code>bucket</code>, <code>region</code>, <code>prefix</code>, <code>enabled</code>, provider credential fields</td>
+<td>Saves encrypted credentials. Blank unchanged credential fields preserve the existing keys. Returns <code>profile_id</code> and <code>needs_test</code>.</td>
+</tr>
+<tr>
+<td><code>admin.saas.cloud.test</code></td>
+<td><code>id</code></td>
+<td>Checks private bucket configuration and real write/read/delete behavior.</td>
+</tr>
+<tr>
+<td><code>admin.saas.cloud.activate</code></td>
+<td><code>id</code>; <code>0</code> means local mode</td>
+<td>Selects a verified enabled profile, or stops new cloud transfers.</td>
+</tr>
+<tr>
+<td><code>admin.saas.cloud.sync</code></td>
+<td>Optional <code>limit</code>, 4–200</td>
+<td>Queues a bounded pass of existing source and output files. The worker continues discovery.</td>
+</tr>
+<tr>
+<td><code>admin.saas.cloud.retry</code></td>
+<td>Object <code>id</code>, or <code>0</code> for all failed transfers</td>
+<td>Resets failed upload/deletion attempts.</td>
+</tr>
+</tbody></table></div>
+<p>AWS credential fields are <code>aws_access_key_id</code>, <code>aws_secret_access_key</code> and <code>aws_session_token</code>. Google’s field is <code>gcs_service_account_json</code>. Never prefill these fields with stored secrets. Save success is separate from a successful provider test or activation.</p>
+<p>Useful server interfaces:</p>
+<pre><code class="language-php">require_once __DIR__.&#39;/cloud-storage.php&#39;;
+
+cloud_storage_enqueue_source($mainUserId, &#39;cleanup&#39;, $mediaId, &#39;source&#39;);
+cloud_storage_enqueue_source($mainUserId, &#39;cleanup&#39;, $mediaId, &#39;output&#39;);
+cloud_storage_enqueue_source($mainUserId, &#39;brand&#39;, $brandAssetId, &#39;source&#39;);
+cloud_storage_enqueue_source($mainUserId, &#39;brand&#39;, $brandJobId, &#39;output&#39;);
+
+cloud_storage_scan(50);       // Bounded discovery of new/changed local files.
+cloud_storage_tick(2);        // Transfer/deletion worker; performs lifecycle checks.
+cloud_storage_forget_source($mainUserId, &#39;cleanup&#39;, $mediaId);
+
+$path = cloud_storage_restore($mainUserId, &#39;cleanup&#39;, $mediaId, &#39;output&#39;);
+$status = cloud_storage_user_state($mainUserId);
+</code></pre>
+<p>The embedded editor can load this file directly after its own bootstrap. <code>cloud_storage_main_user_id($brandUserId)</code> resolves the main identity; a separate native PDO connection avoids the editor’s table-rewriting adapter. An authorized private-review/share route must first verify its existing permission and then pass the source owner’s main ID. Never take that owner ID from an untrusted client parameter.</p>
+<p><code>cloud_storage_download($mainUserId, $objectId)</code> returns a <strong>server-only</strong> <code>{path, mime, name}</code> descriptor after authorization. A file endpoint can stream it using its usual range/download implementation. Do not return its local path in JSON.</p>
+<h2>Migration, backups and deployment</h2>
+<p>The additive migration is <code>bin/migrate-cloud-storage.php</code>. It creates <code>cloud_storage_profiles</code> and <code>cloud_storage_objects</code>, then records <code>cloud_storage_schema_version=1</code>. Existing uploads, keys and configuration are preserved. New installations and upgrades must include this schema before cloud configuration can be used.</p>
+<p>Back up both cloud tables together with the original <code>config/app.key</code>. An encrypted profile cannot be recovered without the matching key. Do not delete historical profile rows while their objects exist.</p>
+<p>New application backups use format 9. An active cloud catalog requires a media-inclusive restore; a metadata-only backup cannot restore this connected state. A restore that would discard a current nondeleted object record or change its immutable storage identity is refused before destructive work. Current compatible credentials are retained and re-encrypted for the backup key, while historical ready objects become queued verification work.</p>
+<p>After restore, all profiles are disabled, their verification is cleared, and cloud discovery/transfers/deletion/restoration remain held. The owner must enable, test and explicitly activate the intended connection to resume. This prevents an old snapshot from immediately acting on production objects. Older pre-SaaS backups should be restored into the matching earlier application and then upgraded; validate recovery on isolated resources.</p>
+<p>Backup and restore operations coordinate with cloud mutations using <code>cloud_storage_lock_name()</code>. Acquire <code>GET_LOCK(name,5)</code> on the main database connection, refuse the operation if the lock is unavailable, and release it in <code>finally</code>. The library uses the same lock for transfers, discovery, enqueueing, owner changes and restoration. It skips background work while <code>storage/maintenance</code> exists. A concurrent transfer can therefore postpone a backup; it cannot race a key/database replacement.</p>
+<p>Run the dedicated cloud worker under the same supported process manager as the media supervisor. Required PHP extensions include PDO MySQL, OpenSSL and cURL. Outbound HTTPS and DNS must reach the selected regional S3 endpoint, <code>storage.googleapis.com</code>, and <code>oauth2.googleapis.com</code>. Requests disable redirects and ambient proxies and pin a resolved public IP for each connection. The host needs enough local disk for FFmpeg working copies and temporary restored downloads.</p>
+<h2>Validation status and host acceptance</h2>
+<p><code>tests/cloud-storage-source.cjs</code> is an executable Node source-contract check. <code>tests/cloud-storage.php</code> contains pure PHP/OpenSSL tests with AWS-published signature vectors, RSA assertion verification, endpoint/credential validation, random tenant keys and redaction checks. <code>tests/cloud-storage-integration.php</code> contains database-domain checks for ownership, idempotent enqueueing, suspended accounts, retention, embedded-brand isolation, deletion retries and backup coordination. The integration suite requires <code>CLOUD_STORAGE_TEST_ALLOW=1</code> and a separately installed database named <code>revupix_cloud_test_&lt;8 hexadecimal characters&gt;</code>; fixture data is rolled back, while its additive migration runs before the fixture transaction.</p>
+<p>PHP, MySQL and real provider credentials were unavailable in the preparation environment. PHP tests, database tests and real cloud transfers are supplied for host validation and are not claimed as executed here. Before activation for customers, run the provider connection test, upload one file through each engine, confirm the private remote copies, remove only a staging copy’s local cache and verify restoration, attempt cross-account access, then test retention/trash deletion and credential rotation. Validate both S3 and GCS separately if both will be offered.</p>
+<h2>Official protocol references</h2>
+<ul>
+<li><a href="https://docs.aws.amazon.com/AmazonS3/latest/developerguide/sig-v4-header-based-auth.html">AWS Signature Version 4 canonical requests and published test vectors</a></li>
+<li><a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetPublicAccessBlock.html">AWS bucket public-access-block API</a></li>
+<li><a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketPolicyStatus.html">AWS bucket policy status API</a></li>
+<li><a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html">AWS PutObject and conditional/checksum headers</a></li>
+<li><a href="https://developers.google.com/identity/protocols/oauth2/service-account">Google service-account OAuth assertions</a></li>
+<li><a href="https://cloud.google.com/storage/docs/oauth-scopes">Google Cloud Storage OAuth scopes</a></li>
+<li><a href="https://cloud.google.com/storage/docs/json_api/v1/objects/insert">Google Cloud Storage object upload API</a></li>
+<li><a href="https://cloud.google.com/storage/docs/json_api/v1/objects/get">Google Cloud Storage object download API</a></li>
+<li><a href="https://cloud.google.com/storage/docs/data-validation">Google Cloud Storage checksum validation</a></li>
+<li><a href="https://cloud.google.com/storage/docs/public-access-prevention">Google Cloud Storage public access prevention</a></li>
+</ul>
+</section>
+<section id="database" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.2</p><h1>Your database update</h1><p>Use <code>database/u328475485_watermark_update.sql</code> for the existing database named <strong>u328475485_watermark</strong>. It is an incremental update for the supplied v8.5 application, including installations that already have the first creator/organization workspace update. It is not a fresh-install schema and does not contain account credentials or sample customer data.</p>
+<h2>Included changes</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Additive schema/data changes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Creator and organizations</td>
+<td>27 columns across users, organizations, invitations, creative teams and team publications; three indexes.</td>
+</tr>
+<tr>
+<td>Existing organization setup</td>
+<td>On installations with <code>workspace_schema_version &lt; 1</code>, creates a General creative team for each eligible existing organization and adds its active members. Owners and organization administrators become managers; other active members become editors.</td>
+</tr>
+<tr>
+<td>SaaS owner administration</td>
+<td>Five columns, two unique demo-key indexes, and the <code>saas_grants</code> table. No grant or new main account is created automatically.</td>
+</tr>
+<tr>
+<td>Cloud storage</td>
+<td><code>cloud_storage_profiles</code> and <code>cloud_storage_objects</code>, with their queue/account/version indexes. Existing provider credentials and selected profiles are preserved.</td>
+</tr>
+<tr>
+<td>Version markers</td>
+<td>Records workspace, SaaS and cloud schema version 1 only after structural and data checks pass. Existing v8.5 markers are preserved.</td>
+</tr>
+</tbody></table></div>
+<p>The General-team backfill follows <code>bin/migrate-workspaces.php</code>: an organization qualifies only when its active owner belongs to it and it has no default creative team. Existing default teams and independent teams are left intact. An installation already marked workspace version 1 skips that backfill.</p>
+<p>For active members without an embedded-editor identity, the SQL creates a fresh identity using the existing account name, email, password hash and role mapping. It allocates fresh numeric IDs and links those exact inserted IDs; it never adopts an existing embedded account merely because its email matches. An unmapped email collision blocks the data transaction so the relationship can be reviewed deliberately.</p>
+<h2>Before importing</h2>
+<ol>
+<li>Export the current database and back up the matching application directory, including <code>config/app.key</code>, embedded authentication key, live configuration, uploads and outputs.</li>
+<li>Put the application into maintenance and stop all media, cloud and account-maintenance workers. Keep new signups, invitations and account edits paused until validation finishes. SQL cannot itself create the application’s filesystem maintenance marker.</li>
+<li>Confirm the selected database is exactly <code>u328475485_watermark</code>. The script contains both an explicit <code>USE</code> statement and a case-exact database guard.</li>
+<li>Import the complete SQL file in <strong>one connection</strong>, using phpMyAdmin’s Import function or a normal MySQL/MariaDB client. Do not execute fragments, use a client’s “continue despite errors” mode, or import the application’s fresh-install schema over the existing database.</li>
+</ol>
+<p>For staging, use an isolated MySQL/MariaDB server with a restored database of the same name. If staging uses a different database name, run the authenticated application upgrade there instead; the supplied SQL intentionally rejects a different name. Keep staging credentials and cloud resources separate from the live installation.</p>
+<p>The database account needs the ordinary schema/update permissions, <code>CREATE TEMPORARY TABLES</code>, prepared statements and named locks. It does not need stored-routine, trigger or database-creation privileges. The supported application requires <strong>MySQL 8.0+ or MariaDB 10.3+</strong>, with <strong>MariaDB 10.11+ recommended</strong>, plus InnoDB and JSON functions. Existing application queries use window functions such as <code>ROW_NUMBER()</code>, so MySQL 5.7 is not a supported application runtime even though much of this migration uses older SQL syntax. Confirm the actual server version and privileges on the host.</p>
+<h2>Guard and transaction behavior</h2>
+<p>The preflight checks the existing v8.5 tables, a minimum set of distinguishing columns, the unified identity view and known schema versions. The baseline markers must be <code>schema_version=6</code>, <code>suite_version=7</code>, <code>product_version=8</code>, and <code>release_85_schema=1</code>. Workspace/SaaS/cloud markers may be absent, 0, or 1; higher or malformed versions block the update. Missing older application migrations must be applied through the authenticated application upgrade path first.</p>
+<p>The script acquires the same installation, media, cloud-transfer and account-maintenance locks used by PHP. It checks that this connection still owns them before writing data and committing. If another process holds a lock, preflight reports that it is busy and all permanent changes are skipped. Stop the relevant process and rerun the whole import.</p>
+<p>Every permanent DDL operation is independently guarded. Missing fields/indexes are added and new tables use <code>CREATE TABLE IF NOT EXISTS</code>. Before backfill, final checks confirm all 83 relevant columns, their expected type/default properties, and 15 exact index definitions including uniqueness and untruncated indexed columns. An incompatible existing same-name field/index therefore blocks the data phase instead of being overwritten.</p>
+<p><strong>DDL is not rolled back.</strong> MySQL/MariaDB <code>ALTER TABLE</code>, permanent <code>CREATE TABLE</code>, and index creation can commit independently. If an import later fails, additive schema changes may remain. Keep the application in maintenance, review the first error and the final status, resolve the cause, then rerun the complete script. Do not remove populated tables to make an update “start fresh.”</p>
+<p>Account/team backfill and version-marker writes occur in one separate InnoDB transaction. Temporary snapshots avoid referring to the same temporary table twice in a query. Expected insert counts and final owner/member/profile checks must pass before the script selects <code>COMMIT</code>; otherwise it selects <code>DO 0</code>. An unconditional <code>ROLLBACK</code> follows, so uncommitted data does not remain open if the import client continues to the end.</p>
+<p>If the client stops at an error, close that database connection so uncommitted data and named locks are released. Never resume from a random later line. Account rows, subscriptions, purchased seat limits, current password hashes, provider secrets and media records are not reset by this update. Additive auto-increment allocation can leave harmless ID gaps after a failed transaction.</p>
+<h2>Confirm the result</h2>
+<p>Successful imports end with <strong>UPDATE COMPLETE 20261202.2</strong> and <code>committed=1</code>, plus counts of General teams, memberships and embedded identities created. Those counts are zero when the existing workspace marker was already 1 or no eligible organizations needed backfill.</p>
+<p>If the final result is <strong>UPDATE NOT COMMITTED</strong>, keep maintenance enabled and inspect the first error and diagnostic. A blocked baseline or failed lock causes no application-data mutation; a later failure can leave additive DDL installed while the data transaction is rolled back.</p>
+<p>After a successful import, install the matching code update, run the read-only application checks, and validate creator setup, organization creation, invitations, role boundaries and ownership transfer from separate test sessions. Check the owner console, then run separate real-provider tests before activating S3 or GCS. Restart the supported supervisor/worker processes and only then reopen customer access.</p>
+<h2>Reproducibility and validation boundary</h2>
+<p><code>bin/build-update-sql.py</code> reads the canonical workspace, SaaS and cloud PHP migrations, embeds their SHA-256 digests, and generates this exact database update. Run <code>python3 bin/build-update-sql.py --check</code> to confirm source parity. <code>node tests/update-sql.cjs</code> verifies the generated counts, guards, lock names, transaction structure, non-destructive commands, fresh-identity mapping and temporary-table usage.</p>
+<p>These are source-level checks. PHP, MySQL/MariaDB and the production database were unavailable for migration execution in the preparation environment. The SQL has not been claimed as executed successfully against the host. Validate it on an isolated restored copy before applying it to the live database.</p>
+<p>Relevant official MySQL behavior: <a href="https://dev.mysql.com/doc/refman/8.0/en/sql-prepared-statements.html">prepared statements and permitted commands</a>, <a href="https://dev.mysql.com/doc/refman/8.0/en/implicit-commit.html">implicit commits</a>, and <a href="https://dev.mysql.com/doc/refman/8.0/en/temporary-table-problems.html">temporary-table restrictions</a>.</p>
+</section>
+<section id="verification" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.2</p><h1>Validation evidence</h1><p>This report records evidence for the final source update. It separates executable checks completed during preparation from tests that require the deployment environment. No production database, customer account, merchant account, email recipient or cloud bucket was changed while preparing this release.</p>
+<h2>Executed checks</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Observed result</th>
+<th>What it establishes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>tests/public-demo.cjs</code></td>
+<td>Passed</td>
+<td>Preview timing, pause/replay, visibility/modal suspension, comparison control and reduced motion.</td>
+</tr>
+<tr>
+<td><code>tests/workspace-views.cjs</code></td>
+<td>Passed</td>
+<td>Billing eligibility, account security, team roles, inbox, support and workflow states.</td>
+</tr>
+<tr>
+<td><code>tests/workspace-sample.cjs</code></td>
+<td>Passed</td>
+<td>Opt-in/authenticated sample, valid packaged sample media, regular upload path and cancellation.</td>
+</tr>
+<tr>
+<td><code>tests/brand-studio-entry.cjs</code></td>
+<td>Passed</td>
+<td>Shared landing/direct studio entry, cache versions, escaped identity and editable welcome text.</td>
+</tr>
+<tr>
+<td><code>tests/workspace-brand.cjs</code></td>
+<td>Passed</td>
+<td>Embedded routes, project links, draft save, active-upload guard and navigation behavior.</td>
+</tr>
+<tr>
+<td><code>tests/clean-retry-ui.cjs</code></td>
+<td>Passed</td>
+<td>Batch actions, duplicate-click guard, deferred resets, cancellation, comparison and upload handoff.</td>
+</tr>
+<tr>
+<td><code>tests/result-preview.cjs</code></td>
+<td>Passed</td>
+<td>Video/image preview, polling continuity, navigation and downloads.</td>
+</tr>
+<tr>
+<td><code>tests/suite-routes.cjs</code></td>
+<td>10 route cases passed</td>
+<td>Safe authentication-return destinations and legacy forwarding.</td>
+</tr>
+<tr>
+<td><code>tests/route-integrity.cjs</code></td>
+<td>31 destinations, 39 assets and 5 redirect contracts passed</td>
+<td>Catalogue routes/asset references exist and canonical redirects preserve request contracts in source.</td>
+</tr>
+<tr>
+<td><code>tests/workspaces-ui-vm.cjs</code></td>
+<td>33 contracts passed</td>
+<td>Creator/org setup, escaping, role-sensitive management, invitations, seats and linked teams using API/DOM doubles.</td>
+</tr>
+<tr>
+<td><code>tests/operations-ui.cjs</code></td>
+<td>Passed</td>
+<td>Engine status, actual counts, unavailable disk, paused queue, empty states, escaping and role-filtered tools.</td>
+</tr>
+<tr>
+<td><code>tests/saas-ui-vm.cjs</code></td>
+<td>62 contracts passed</td>
+<td>Owner console actions, field names, secret handling, theme preference/default behavior and forced-password flow before protected workspace initialization.</td>
+</tr>
+<tr>
+<td><code>tests/cloud-storage-source.cjs</code></td>
+<td>40 contracts passed</td>
+<td>Owner/schema gates, private endpoints, credential redaction, source identity/lifecycle, restore checks, backup hold and integration hooks. These are source assertions, not live network operations.</td>
+</tr>
+<tr>
+<td><code>tests/update-sql.cjs</code></td>
+<td>38 contracts passed</td>
+<td>Exact database guard, non-destructive additions, required structure, lock coordination, transaction safety, backfill identity mapping and temporary-table use.</td>
+</tr>
+<tr>
+<td><code>tests/schema-indexes-source.cjs</code></td>
+<td>31 contracts passed</td>
+<td>All new stage indexes are checked for exact definitions; missing-index repair and newer-marker gates are wired into upgrade/readiness. These are source checks.</td>
+</tr>
+<tr>
+<td>Canonical JavaScript syntax</td>
+<td>27 files passed <code>node --check</code></td>
+<td>Browser source parses as JavaScript.</td>
+</tr>
+<tr>
+<td>SQL generation parity</td>
+<td>Passed <code>python3 bin/build-update-sql.py --check</code></td>
+<td>SQL is reproducible from the canonical migration definitions and source digests.</td>
+</tr>
+<tr>
+<td>Python syntax</td>
+<td>Both build scripts compiled</td>
+<td><code>bin/build-release.py</code> and <code>bin/build-update-sql.py</code> parse as Python.</td>
+</tr>
+</tbody></table></div>
+<p>The fifteen Node suites use source checks, VM execution and DOM/API doubles where stated. They do not execute PHP, simulate a complete database engine or establish visual correctness in a real browser. The SQL parity report covers 32 added columns, five added indexes, three new tables, 83 relevant final columns and 15 final indexes.</p>
+<h2>Source review and corrected integration issues</h2>
+<p>The review followed owner actions from the console through server routes and data/worker behavior. It covered organization role/seat boundaries, one-time credentials and forced password changes, finite/unlimited grants, configuration allowlists and encrypted secrets, separate worker pools, source/output cloud discovery, ownership checks and managed remote deletion.</p>
+<p>Concrete defects corrected before packaging included:</p>
+<ul>
+<li>Cleanup and workflow/retention activity could overlap a backup after a render finished. Supervisor work now uses the shared media coordination lock and rechecks maintenance/backup state; finished child jobs no longer sweep retention independently.</li>
+<li>Re-evaluating the backup table list after deleting settings could omit newer SaaS/cloud tables. Restore now freezes the list before mutation and uses it throughout.</li>
+<li>A historical cloud snapshot could lose records needed to remove newer remote objects or falsely restore a ready status. Cloud reconciliation refuses incompatible current catalogs, preserves current compatible credentials and cleanup metadata, queues historical objects and holds all cloud work until owner revalidation.</li>
+<li>A restored trash item with unchanged content could remain permanently marked deleted. Discovery now gives a restored live source a fresh immutable key after prior deletion finishes.</li>
+<li>The old clean release allowlist omitted embedded-editor worker files. The release now explicitly requires both embedded worker entry points.</li>
+<li>The container recipe referenced private hosting configuration that must not be distributed. It now uses a separate safe example template populated from deployment environment values.</li>
+<li>Legacy MySQL JSON arrow expressions were replaced with function syntax for the application&#39;s intended MySQL/MariaDB compatibility.</li>
+<li>Upgrade readiness now checks the new stages&#39; exact index definitions as well as tables, columns and markers. Missing indexes can be added on a repeat upgrade; incompatible existing definitions are reported instead of silently replaced or accepted.</li>
+</ul>
+<p>Source review cannot prove the absence of other defects. The PHP/database/provider acceptance below remains necessary before customer launch.</p>
+<h2>Package verification</h2>
+<p><code>bin/build-release.py</code> selects the canonical runtime tree, excludes accidental nested project copies, and rejects private files, runtime data, symlinks and unsafe paths. It includes the actual main/embedded workers, migrations, frontend assets, SQL, deployment templates, tests and guides.</p>
+<p>The builder verifies archive CRCs, required files, unique paths and each file&#39;s bytes/SHA-256 against <code>BUILD_MANIFEST.json</code>. Embedded-editor source assets must exactly match their served copies. The separately supplied SQL must match the SQL inside the ZIP. The release is then extracted into a fresh directory and the fifteen Node suites and SQL parity check are rerun there, so validation covers the distributed content as well as the working source.</p>
+<p>The checksum file identifies the ZIP, standalone SQL and HTML guide. It is not a digital signature or a substitute for deployment testing.</p>
+<h2>Checks not executed here</h2>
+<p>PHP and MySQL/MariaDB executables and a working browser engine were unavailable. No PHP lint, PHP/OpenSSL execution, database migration transaction, real-browser visual inspection, end-to-end PHP rendering, SMTP delivery, merchant transaction, webhook callback or live S3/GCS transfer has been claimed as passing.</p>
+<p>The following test/diagnostic code is supplied:</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Command or suite</th>
+<th>Run where</th>
+<th>Purpose and boundary</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>php bin/lint-release.php</code></td>
+<td>Host with PHP CLI</td>
+<td>Parses every PHP file listed in the supplied manifest without executing the application.</td>
+</tr>
+<tr>
+<td><code>php bin/check-workspaces.php</code></td>
+<td>Configured staging/host</td>
+<td>Read-only workspace/schema/ownership/team/health checks.</td>
+</tr>
+<tr>
+<td><code>php bin/check-saas.php</code></td>
+<td>Configured staging/host</td>
+<td>Read-only SaaS/cloud schema, database version, owner/grant, runtime and configuration checks. Does not test provider connectivity.</td>
+</tr>
+<tr>
+<td><code>php tests/cloud-storage.php</code></td>
+<td>PHP/OpenSSL environment</td>
+<td>Pure signature, assertion, validation and redaction contracts; no provider calls.</td>
+</tr>
+<tr>
+<td><code>php tests/cloud-backup.php</code></td>
+<td>PHP/OpenSSL environment</td>
+<td>Pure credential/key and catalog reconciliation contracts; no provider calls.</td>
+</tr>
+<tr>
+<td><code>tests/workspaces.php</code></td>
+<td>Disposable <code>revupix_workspace_test_&lt;8 hex&gt;</code> database; <code>WORKSPACE_TEST_ALLOW=1</code></td>
+<td>Organization and team database acceptance.</td>
+</tr>
+<tr>
+<td><code>tests/saas-owner.php</code></td>
+<td>Disposable <code>revupix_saas_test_&lt;8 hex&gt;</code> database; <code>SAAS_TEST_ALLOW=1</code></td>
+<td>Owner provisioning, role boundaries, grants, sample-account idempotency and password behavior.</td>
+</tr>
+<tr>
+<td><code>tests/cloud-storage-integration.php</code></td>
+<td>Disposable <code>revupix_cloud_test_&lt;8 hex&gt;</code> database; <code>CLOUD_STORAGE_TEST_ALLOW=1</code></td>
+<td>Ownership, enqueue idempotency, retention/trash/deletion, editor identity, coordination and restore hold.</td>
+</tr>
+</tbody></table></div>
+<p>Install the complete schema in each disposable test database before running its domain tests. Additive migrations may run before a fixture transaction; transaction rollback does not undo DDL. Do not point fixture/reset/restore suites at <code>u328475485_watermark</code> or another customer database.</p>
+<h2>Required host acceptance</h2>
+<ol>
+<li><strong>Migration:</strong> restore a staging copy, apply the exact SQL or authenticated upgrade, confirm the success marker, repeat once, and compare existing users/media/subscriptions/settings. Encrypted values must remain readable with the original key.</li>
+<li><strong>Roles:</strong> use separate owner, personal creator, organization admin and organization creator sessions. Confirm provider settings/free grants are owner-only, seats include invitations, and changed IDs do not expose private media.</li>
+<li><strong>Credentials:</strong> create/reset a validation user, confirm mandatory replacement precedes API/editor access, and verify old sessions/tokens stop working after a change.</li>
+<li><strong>Processing:</strong> run the supervisor and finish images plus short videos through cleanup and branding. Queue two eligible videos together, inspect actual simultaneous processes, then lower the per-account cap and verify dispatch respects it.</li>
+<li><strong>Email:</strong> send the owner-initiated transport test and confirm inbox delivery. Exercise signup verification, reset, invitations and completion notices using the final HTTPS URL.</li>
+<li><strong>Billing:</strong> with merchant sandbox credentials, test checkout, signed/replayed webhooks, plan/seat updates, invoices, cancellation and refund entitlement behavior. Price-read checks alone do not establish any of these.</li>
+<li><strong>Cloud:</strong> test each intended private bucket separately, verify copies from both engines, restore a deliberately removed staging cache file, attempt wrong-account access, rotate credentials, and exercise retry/trash/retention/deletion.</li>
+<li><strong>Recovery:</strong> use a media-inclusive current-catalog backup on an isolated installation. Confirm owner/session/config/media restoration and the cloud hold; enable, test and activate the intended profile deliberately. Keep provider bucket and staging scope separate from production during this rehearsal.</li>
+<li><strong>Design:</strong> inspect all three themes on desktop and mobile, long names, focus visibility, dialogs, tables, logo contrast, the embedded editor and upload handoff. VM tests do not replace this visual pass.</li>
+</ol>
+<p><code>START_HERE_SAAS_20261202.md</code>, <code>docs/SAAS_RELEASE_20261202.md</code>, <code>docs/CLOUD_STORAGE.md</code> and <code>docs/SQL_UPDATE_20261202.md</code> describe the exact deployment/configuration behavior and supported boundaries.</p>
+</section></main></div><footer>Revupix · Complete SaaS source update · 20261202.2<br>Source review and local checks are distinguished from live hosting acceptance throughout this guide.</footer></body></html>

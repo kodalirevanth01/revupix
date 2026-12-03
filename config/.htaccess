@@ -1,0 +1,6 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(?:app|bin|config|database|modules|storage|tests|worker|deployment|extension|secrets)(?:/|$) - [F,L,NC]
+<FilesMatch "^(?:\.|README|start-|.*\.(?:sql|ps1|cmd|py|md|log|ya?ml)$)">
+Require all denied
+</FilesMatch>

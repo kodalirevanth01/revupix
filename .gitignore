@@ -1,0 +1,15 @@
+/config/local.php
+/config/app.key
+/.env
+/secrets/
+/storage/*
+!/storage/.gitkeep
+!/storage/.htaccess
+/tests/fixtures/
+__pycache__/
+*.pyc
+
+/modules/brand/storage/
+/modules/brand/tools/
+/modules/brand/config/auth.key
+/modules/brand/config/local.php

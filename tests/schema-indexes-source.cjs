@@ -1,0 +1,40 @@
+'use strict';
+// Source contracts only. No PHP, MySQL or migration execution is implied.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {spawnSync} = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+const helper = read('app/schema-indexes.php');
+const hosting = read('app/hosting-schema.php');
+const saas = read('app/saas-auth.php');
+const workspaces = read('app/organizations.php');
+const cloud = read('app/cloud-storage.php');
+const repair = read('bin/migrate-indexes.php');
+let checks = 0;
+const check = (value, message) => { assert.ok(value, message);checks++; };
+const generated = spawnSync('python3', ['-c', "import importlib.util,json; s=importlib.util.spec_from_file_location('migration_contract','bin/build-update-sql.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); _,_,indexes,_,_,table_indexes=m.read_sources(); print(json.dumps(indexes+table_indexes))"], {cwd:root,encoding:'utf8'});
+assert.equal(generated.status, 0, generated.stdout+generated.stderr);
+const expected = JSON.parse(generated.stdout);
+const actual = [...helper.matchAll(/\['([a-z_]+)','([A-Za-z_]+)',\[([^\]]+)\],(true|false)\]/g)].map(match => [match[1],match[2],[...match[3].matchAll(/'([^']+)'/g)].map(field=>field[1]),match[4]==='true']);
+check(actual.length===15&&expected.length===15, 'All 15 canonical indexes have readiness and repair contracts');
+for (const definition of expected) {
+  assert.deepEqual(actual.find(item=>item[0]===definition[0]&&item[1]===definition[1]), definition, definition[0]+'.'+definition[1]+' matches canonical DDL');checks++;
+}
+check(helper.includes('ORDER BY TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX')&&helper.includes('NON_UNIQUE,SUB_PART,INDEX_TYPE,COLLATION'), 'Metadata checks capture index order, uniqueness, prefix, type and direction');
+check(helper.includes("['columns']!==$columns")&&helper.includes("['unique']!==$unique")&&helper.includes("!$actual['full_columns']")&&helper.includes("!$actual['btree']")&&helper.includes("!$actual['ascending']"), 'Readiness rejects same-name indexes with incompatible definitions');
+const repairBody=helper.slice(helper.indexOf('function schema_repair_stage_indexes'));
+check(repairBody.indexOf('if ($conflicts) throw')<repairBody.indexOf('$connection->exec($statement)'), 'Conflicting definitions fail before repair DDL');
+check(!/\bDROP\s+(?:INDEX|TABLE)\b/i.test(repairBody)&&repairBody.includes('ADD PRIMARY KEY'), 'Repair adds missing keys without dropping existing objects');
+const prepare=hosting.slice(hosting.indexOf('function hosting_prepare_schema'));
+const early=prepare.indexOf('if (hosting_schema_ready()) return;');
+check(early>0&&prepare.indexOf('hosting_versions_supported($versions)')<early&&prepare.indexOf('$indexConflicts=')<early, 'Newer markers and conflicting indexes are checked before the already-ready return');
+for (const marker of ['suite_version','workspace_schema_version','saas_schema_version','cloud_storage_schema_version']) check(hosting.includes("'"+marker+"'=>"), marker+' has an explicit supported maximum');
+check(hosting.includes("require ROOT.'/bin/migrate-indexes.php'")&&hosting.indexOf("require ROOT.'/bin/migrate-indexes.php'")>hosting.indexOf("require_once ROOT.'/bin/migrate-cloud-storage.php'"), 'Hosted upgrade repairs indexes after canonical table/column migrations');
+check(hosting.includes('schema_index_issues(schema_index_inventory(db()))'), 'Hosting pending-stage detection checks index definitions');
+check(saas.includes("schema_stage_indexes_ready(saas_db(),'saas')"), 'SaaS readiness cannot bypass the new index contracts');
+check(workspaces.includes("schema_stage_indexes_ready(db(),'workspaces')"), 'Workspace readiness cannot bypass the new index contracts');
+check(cloud.includes("schema_stage_indexes_ready(cloud_storage_db(),'cloud')"), 'Embedded cloud metadata uses its native main-database connection');
+check(repair.includes('schema_repair_stage_indexes(db())')&&repair.includes('cloud_storage_ready(true)'), 'Repeatable repair refreshes readiness after creating missing indexes');
+console.log(`PASS ${checks} schema-index source contracts (no PHP/MySQL execution).`);

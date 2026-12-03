@@ -1,0 +1,187 @@
+/* The site and studio take their palette and type from the same published brand. */
+.suite-website {
+  --paper:var(--brand-background);
+  --surface:var(--brand-surface);
+  --ink:var(--brand-on-background);
+  --panel-ink:var(--brand-on-surface);
+  --muted:color-mix(in srgb,var(--ink) 77%,var(--paper));
+  --panel-muted:color-mix(in srgb,var(--panel-ink) 77%,var(--surface));
+  --line:color-mix(in srgb,var(--ink) 18%,var(--paper));
+  --panel-line:color-mix(in srgb,var(--panel-ink) 20%,var(--surface));
+  --wine:color-mix(in srgb,var(--ink) 55%,var(--brand-primary));
+  --wine-deep:var(--brand-primary);
+  --clay:var(--brand-accent);
+  background:var(--paper); color:var(--ink); font-family:var(--brand-font-body);
+}
+.suite-website :is(button,input,select,textarea) {font-family:var(--brand-font-body)}
+.suite-website :is(h1,h2,h3,h4) {font-family:var(--brand-font-heading);overflow-wrap:anywhere}
+.suite-website :is(em,.proof-brand span) {font-family:var(--brand-font-accent)}
+.suite-website :focus-visible {outline-color:var(--wine)}
+.suite-website .wrap {width:min(1440px,calc(100% - clamp(2.4rem,9vw,10rem)))}
+.suite-website .skip-link {color:var(--panel-ink);background:var(--surface)}
+.suite-website .masthead {position:relative;z-index:3;background:var(--paper);border-bottom-color:var(--line)}
+.suite-website .mast-inner {min-height:5.2rem}
+.suite-website .wordmark {display:inline-flex;flex-flow:column;align-items:flex-start;gap:.13rem;max-width:13rem;line-height:1}
+.suite-website .wordmark img {width:auto;height:auto;max-width:clamp(6.1rem,9.5vw,9rem);max-height:2.7rem;object-fit:contain}
+.suite-website .product-credit {font:550 .77rem/1.25 var(--brand-font-body);letter-spacing:.055em;color:var(--muted);padding-inline:.12rem}
+.suite-website .primary-links a,.suite-website .footer-top nav a {font-weight:540}
+.suite-website .primary-links a:hover,.suite-website .footer-top nav a:hover {color:var(--wine)}
+.suite-website .mobile-nav nav {color:var(--panel-ink);background:var(--surface);border-color:var(--panel-line)}
+.suite-website .mobile-nav nav a:hover {background:color-mix(in srgb,var(--brand-primary) 12%,var(--surface))}
+.suite-website .btn,.suite-website .mast-actions>.btn {
+  border-radius:2rem;border:1px solid var(--panel-line);
+  background:var(--surface);color:var(--panel-ink);font-weight:650;
+}
+.suite-website .btn:hover,.suite-website .mast-actions>.btn:hover {
+  border-color:color-mix(in srgb,var(--panel-ink) 58%,var(--surface));
+  background:color-mix(in srgb,var(--brand-primary) 12%,var(--surface));color:var(--panel-ink)
+}
+.suite-website .btn.primary {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--brand-primary) 91%,white),var(--brand-primary) 65%);
+  border-color:color-mix(in srgb,var(--brand-primary) 77%,white);color:var(--brand-on-primary);
+  box-shadow:inset 0 1px 0 #ffffff38,0 .6rem 2.5rem -.75rem color-mix(in srgb,var(--brand-primary) 70%,transparent)
+}
+.suite-website .btn.primary:hover {color:var(--brand-on-primary);background:var(--brand-primary);border-color:var(--brand-on-primary)}
+.suite-website .cover {position:relative;isolation:isolate;gap:clamp(2rem,5.5vw,6rem);padding-block:clamp(4rem,7vw,7rem)}
+.suite-website main:has(.cover) {
+  background:
+    radial-gradient(ellipse 54% 22rem at 80% 12rem,color-mix(in srgb,var(--brand-primary) 20%,transparent),transparent 90%),
+    radial-gradient(ellipse 40% 19rem at 98% 24rem,color-mix(in srgb,var(--brand-secondary) 9%,transparent),transparent 90%),
+    var(--paper);
+}
+.suite-website .section-name,.suite-website .legal .eyebrow {
+  font:.74rem/1.45 var(--brand-font-body);font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--wine)
+}
+.suite-website .section-name::before {width:1.8rem;height:2px;background:linear-gradient(90deg,var(--brand-primary),var(--brand-secondary),var(--brand-accent))}
+.suite-website .cover h1 {font-size:clamp(3.7rem,5.4vw,6.3rem);line-height:1.02;font-weight:690;letter-spacing:-.062em}
+.suite-website .cover h1 em,.suite-website .workflow-band h2 em {
+  font-family:var(--brand-font-accent);font-size:1.19em;font-weight:400;letter-spacing:0;
+  color:var(--wine);
+}
+@supports (background-clip:text) {
+  .suite-website .cover h1 em,.suite-website .workflow-band h2 em {
+    background:linear-gradient(100deg,color-mix(in srgb,var(--ink) 46%,var(--brand-primary)),var(--brand-secondary) 60%,var(--brand-accent));
+    background-clip:text;color:transparent;padding-inline-end:.07em
+  }
+}
+.suite-website .cover-copy {min-width:0}
+.suite-website .lede {margin:1.05rem 0 1.65rem;font-size:clamp(1.05rem,1.35vw,1.22rem);max-width:35rem;line-height:1.57}
+.suite-website .cover-upload {max-width:34rem}
+.suite-website .media-choice {background:var(--surface);border:1px solid var(--panel-line);box-shadow:inset 0 1px #ffffff0a}
+.suite-website .media-choice button {color:var(--panel-muted)}
+.suite-website .media-choice button[aria-selected=true] {
+  color:var(--panel-ink);background:color-mix(in srgb,var(--panel-ink) 14%,var(--surface));box-shadow:inset 0 1px #ffffff22
+}
+.suite-website #media-panel {padding-top:1rem}
+.suite-website #media-panel.dragging {outline-color:var(--wine);background:color-mix(in srgb,var(--brand-primary) 14%,var(--paper))}
+.suite-website .format-line {font-size:.83rem}
+.suite-website .cover-links {gap:1rem;margin-top:1.27rem;color:var(--muted)}
+.suite-website .cover-links>span {font-weight:600;color:var(--ink)}
+.suite-website .cover-links a {border-color:var(--line);color:var(--wine)}
+.suite-website .selected-media {color:var(--panel-ink);border-color:var(--panel-line)}
+.suite-website #selected-names {color:var(--panel-muted)}
+.suite-website .proof {
+  --proof-base:color-mix(in srgb,var(--brand-surface) 90%,#0c0815);
+  border-radius:1.25rem;border-color:var(--panel-line);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--brand-primary) 16%,var(--surface)),var(--surface) 48%,color-mix(in srgb,var(--brand-secondary) 8%,var(--surface)));
+  color:var(--panel-ink);padding:clamp(.68rem,1.1vw,1.05rem);
+  box-shadow:inset 0 1px 0 #ffffff21,0 2.7rem 5.5rem -3.1rem color-mix(in srgb,var(--brand-primary) 44%,#000)
+}
+.suite-website .proof-top {padding:.12rem .25rem .7rem}
+.suite-website .proof-top strong {font-size:.9rem;font-weight:600}
+.suite-website .proof-top>span,.suite-website .proof-bottom>span {color:var(--panel-muted)}
+.suite-website .proof-image {aspect-ratio:1.62;background:var(--proof-base);border-radius:.63rem}
+.suite-website .proof-divider b {background:var(--brand-accent);color:var(--brand-on-accent)}
+.suite-website .proof-tabs {background:color-mix(in srgb,var(--surface) 85%,var(--paper));border:1px solid var(--panel-line);border-radius:2rem}
+.suite-website .proof-tabs button {color:var(--panel-muted);border-radius:2rem;padding:.39rem .7rem}
+.suite-website .proof-tabs button[aria-selected=true] {color:var(--panel-ink);background:color-mix(in srgb,var(--brand-primary) 24%,var(--surface))}
+.suite-website .proof-playback {color:var(--panel-ink);border-color:var(--panel-line);border-radius:2rem;background:transparent;font-size:.84rem!important}
+.suite-website .proof-playback:hover {background:color-mix(in srgb,var(--panel-ink) 12%,var(--surface))}
+.suite-website .proof-timeline {background:var(--panel-line)}
+.suite-website .proof-timeline span,.suite-website .proof-wave i {background:linear-gradient(90deg,var(--brand-primary),var(--brand-secondary),var(--brand-accent))}
+.suite-website .proof-brand,.suite-website .proof-repair {font-family:var(--brand-font-body)}
+.suite-website .proof-repair {background:#140f20e6}
+.suite-website .workflow-band {
+  background:linear-gradient(120deg,color-mix(in srgb,var(--brand-primary) 8%,var(--surface)),var(--surface) 63%);
+  color:var(--panel-ink);border-block:1px solid var(--panel-line);
+}
+.suite-website .workflow-band .wrap {padding-block:.2rem}
+.suite-website .workflow-grid {margin-top:2rem;gap:clamp(1rem,2.2vw,2.7rem)}
+.suite-website .workflow-grid article,.suite-website .workflow-grid article:first-child,.suite-website .workflow-grid article:last-child {
+  border:0;border-top:1px solid var(--panel-line);padding:1.2rem 0 0
+}
+.suite-website .workflow-grid h3 {font-size:clamp(1.16rem,1.7vw,1.48rem);font-weight:620}
+.suite-website .workflow-grid p {color:var(--panel-muted);line-height:1.59}
+.suite-website .workflow-grid a {color:var(--panel-ink);text-decoration-color:color-mix(in srgb,var(--brand-secondary) 75%,transparent)}
+.suite-website .tool-directory {gap:clamp(.65rem,1.15vw,1.2rem)}
+.suite-website .tool-entry {
+  padding:1.1rem 1.2rem 1.25rem;background:color-mix(in srgb,var(--surface) 65%,var(--paper));
+  border:1px solid var(--line);border-radius:.8rem;
+}
+.suite-website .tool-entry h3 {margin:.4rem 0 .52rem}
+.suite-website .tool-condition {color:var(--wine)}
+.suite-website .tool-entry>small {color:var(--muted)}
+.suite-website .directory-controls :is(input,select),.suite-website #creator-form input {
+  color:var(--panel-ink);background-color:var(--surface);border-color:var(--panel-line)
+}
+.suite-website .directory-controls select {
+  background-image:linear-gradient(45deg,transparent 50%,var(--panel-muted) 51%),linear-gradient(135deg,var(--panel-muted) 49%,transparent 50%)
+}
+.suite-website .directory-controls input::placeholder {color:var(--panel-muted)}
+.suite-website .tool-count {margin-bottom:.7rem!important}
+.suite-website .plans-band {background:color-mix(in srgb,var(--surface) 47%,var(--paper));border-color:var(--line)}
+.suite-website .plans-grid article {background:var(--surface);color:var(--panel-ink);border-color:var(--panel-line);box-shadow:inset 0 1px #ffffff0c}
+.suite-website .plans-grid .plan-free {
+  border-color:color-mix(in srgb,var(--brand-primary) 66%,var(--panel-line));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--brand-primary) 18%,var(--surface)),var(--surface) 77%)
+}
+.suite-website .plans-grid strong span,.suite-website .plans-grid li {color:var(--panel-muted)}
+.suite-website .plans-grid ul {border-color:var(--panel-line)}
+.suite-website .site-footer {background:var(--surface);color:var(--panel-ink);border-top:1px solid var(--panel-line)}
+.suite-website .footer-bottom {color:var(--panel-muted);border-color:var(--panel-line)}
+.suite-website .site-footer .product-credit {color:var(--panel-muted)}
+.suite-website .legal {max-width:54rem!important}
+.suite-website .legal h1 {font-size:clamp(2.75rem,6vw,5rem);margin-bottom:1.6rem}
+.suite-website .legal section {border-top:1px solid var(--line);margin-top:1.8rem;padding-top:1.5rem}
+.suite-website .legal section h2 {margin:0 0 .7rem}
+.suite-website .legal .legal-intro {font-size:1.2rem;color:var(--ink);line-height:1.6}
+.suite-website .legal .contact-line {padding-top:1.6rem}
+.suite-website .legal .notice {border-color:var(--wine);background:var(--surface);color:var(--panel-ink)}
+.suite-website #creator-dialog {color:var(--panel-ink);background:var(--surface);border-color:var(--panel-line)}
+.suite-website #creator-dialog :is(.popup-privacy,#creator-files,#creator-password-help,small,.product-credit) {color:var(--panel-muted)}
+.suite-website #creator-dialog .wordmark img {max-width:7rem}
+.suite-website .text-link {color:var(--wine)!important}
+.suite-website .error {color:color-mix(in srgb,var(--ink) 60%,#ff4d72)}
+@media(max-width:1020px) {
+  .suite-website .cover {gap:2rem}
+  .suite-website .proof-image {aspect-ratio:1.32}
+}
+@media(max-width:760px) {
+  .suite-website .mast-inner {min-height:4.45rem}
+  .suite-website .cover {padding-block:2.6rem 3rem;gap:2rem}
+  .suite-website .cover h1 {font-size:clamp(3.25rem,10.9vw,5.3rem)!important}
+  .suite-website .proof-image {aspect-ratio:1.65}
+  .suite-website .directory-controls,.suite-website .directory-controls label {min-width:0}
+  .suite-website .product-credit {font-size:.72rem}
+}
+@media(max-width:400px){
+  .suite-website .proof-bottom {display:flex;flex-wrap:wrap}
+  .suite-website .proof-tabs button {padding:.38rem .52rem}
+  .suite-website .proof-bottom>span {flex:1 0 100%}
+}
+@media(forced-colors:active) {
+  .suite-website .cover h1 em,.suite-website .workflow-band h2 em {color:CanvasText}
+  .suite-website .proof-tabs button[aria-selected=true] {outline:1px solid Highlight}
+}
+
+
+/* Choose a personal studio or a complete organization during upload onboarding. */
+.suite-website .creator-workspace-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0;margin:0;border:0;min-width:0}
+.suite-website .creator-workspace-choice legend{font-size:.8rem;font-weight:600;padding:0;margin-bottom:9px}
+.suite-website .creator-workspace-choice>label{display:flex;gap:9px;align-items:center;border:1px solid var(--panel-line);border-radius:10px;padding:13px 10px;cursor:pointer;background:color-mix(in srgb,var(--panel-ink) 3%,var(--surface))}
+.suite-website .creator-workspace-choice>label:has(input:checked){border-color:var(--brand-primary);background:color-mix(in srgb,var(--brand-primary) 9%,var(--surface))}
+.suite-website #creator-form .creator-workspace-choice input{height:16px;width:16px;min-height:16px;flex:0 0 16px;margin:0;accent-color:var(--brand-primary)}
+.suite-website .creator-workspace-choice strong{display:block;font-size:.78rem;line-height:1.3}
+.suite-website .creator-workspace-choice small{display:block;font-size:.65rem;line-height:1.5;margin-top:4px}
+.suite-website #creator-dialog{max-height:92svh;overflow-y:auto}
+.suite-website #creator-workspace-field[hidden],.suite-website #creator-org-field[hidden]{display:none}

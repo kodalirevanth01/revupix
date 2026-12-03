@@ -1,0 +1,11 @@
+Options -Indexes
+CGIPassAuth On
+<IfModule mod_setenvif.c>
+SetEnvIfNoCase Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+<IfModule php_module>
+php_value post_max_size 12M
+php_value upload_max_filesize 10M
+php_value max_execution_time 180
+php_value memory_limit 512M
+</IfModule>

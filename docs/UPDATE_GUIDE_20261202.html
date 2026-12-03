@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Revupix — update, feature audit & validation · 2 December 2026</title><style>
+:root{--ink:#222133;--muted:#6b667c;--purple:#6922c9;--line:#e5dfed;--wash:#f7f5fa;--white:#fff}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.75 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.cover{padding:60px max(6vw,24px) 45px;background:radial-gradient(ellipse at 85% 25%,#7e3d9b55,transparent 60%),#170e28;color:#faf6ff}.cover-inner{max-width:1320px;margin:auto}.eyebrow,.chapter-kicker{font-size:11px;font-weight:750;letter-spacing:.16em;text-transform:uppercase;color:#ccb9f4}.cover h1{font-size:clamp(36px,5vw,64px);line-height:1.07;letter-spacing:-.055em;max-width:940px;margin:20px 0}.cover p{max-width:830px;font-size:18px;color:#cec3df}.release{display:inline-block;font-size:12px;padding:6px 11px;border:1px solid #5b477b;border-radius:6px;margin-top:18px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:850px;margin-top:35px}.metrics div{border-top:1px solid #564466;padding-top:15px}.metrics strong{display:block;font-size:30px;font-weight:650;line-height:1.25}.metrics span{font-size:12px;color:#d0bfdc}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;max-width:1450px;margin:auto;padding:36px max(2vw,20px)}nav{position:sticky;top:28px;height:max-content;font-size:13px;padding:15px 0}nav p{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 14px 15px}nav a{display:block;text-decoration:none;color:#51485f;padding:12px 14px;border-radius:8px;margin:5px 0}nav a:hover,nav a:focus-visible{background:#eae2f5;color:var(--purple)}nav small{display:block;color:var(--muted);font-size:11px;line-height:1.7;padding:22px 14px;border-top:1px solid var(--line);margin-top:24px}main{min-width:0}.chapter{padding:38px 44px;background:white;border:1px solid var(--line);border-radius:16px;margin-bottom:30px;scroll-margin-top:24px}.chapter-kicker{color:var(--purple)}h1{font-size:32px;line-height:1.2;letter-spacing:-.035em;margin:0 0 25px}h2{font-size:23px;line-height:1.35;letter-spacing:-.025em;margin:38px 0 16px;padding-top:22px;border-top:1px solid var(--line)}h3{font-size:18px;line-height:1.5;margin:27px 0 12px}p{margin:13px 0}li{margin:8px 0}li p{margin:5px 0}strong{font-weight:650}a{color:var(--purple);text-underline-offset:3px}code{font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:#f0ecf7;color:#4f2e7c;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}pre{overflow-x:auto;border:1px solid #dfd5ef;background:#f7f3fc;border-radius:9px;padding:16px 18px;line-height:1.65}pre code{padding:0;background:none;white-space:pre;overflow-wrap:normal}.table-scroll{overflow-x:auto;margin:20px 0;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.65;min-width:560px}th{background:#f4effa;font-size:11px;text-transform:uppercase;letter-spacing:.04em;text-align:left;color:#655579}th,td{padding:13px 14px;vertical-align:top;border-bottom:1px solid var(--line)}td{min-width:135px}th:first-child,td:first-child{min-width:35px}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#fcfbfe}table code{font-size:11px;word-break:break-word}blockquote{margin:20px 0;border-left:3px solid var(--purple);padding:12px 20px;background:var(--wash)}footer{padding:18px 24px 45px;text-align:center;font-size:12px;color:var(--muted)}.boundary{border-left:3px solid #b594ec;padding-left:16px;margin-top:22px!important;font-size:13px!important;max-width:900px!important;color:#e4dced!important}@media(max-width:1000px){.layout{grid-template-columns:180px minmax(0,1fr);gap:20px}.chapter{padding:30px 25px}}@media(max-width:720px){.cover{padding:38px 22px}.cover p{font-size:16px}.metrics{gap:16px}.metrics strong{font-size:24px}.layout{display:block;padding:20px 14px}nav{position:static;display:flex;gap:5px;overflow-x:auto;padding:0 0 14px;white-space:nowrap}nav a{padding:9px 11px;background:white;border:1px solid var(--line);font-size:11px}nav p,nav small{display:none}.chapter{padding:26px 20px;margin-bottom:20px;border-radius:12px}h1{font-size:27px}h2{font-size:21px}body{font-size:14px}table{font-size:12px}.metrics span{font-size:11px}}@media print{html{scroll-behavior:auto}body{font-size:10pt;background:white}.cover{background:white;color:#222;padding:15px 0 25px}.cover p,.cover .eyebrow,.boundary{color:#444!important}.cover h1{font-size:30pt}.metrics{display:none}.layout{display:block;padding:0;max-width:none}nav{display:none}.chapter{padding:0;border:0;border-radius:0;break-before:page}h1{font-size:22pt}h2{font-size:16pt}h3{font-size:13pt}table{font-size:9pt;min-width:0}.table-scroll{overflow:visible}pre{white-space:pre-wrap}h1,h2,h3{break-after:avoid}tr{break-inside:avoid}footer{display:none}}
+</style></head><body><header class="cover"><div class="cover-inner"><span class="eyebrow">WaterMark project / Revupix</span><h1>Your workspace update.<br>The complete handover.</h1><p>Installation steps, creator and organization behavior, the 31-feature audit, and the evidence needed to validate this release on your server.</p><span class="release">Release 20261202.1 · 2 December 2026</span><div class="metrics"><div><strong>31</strong><span>planned capabilities reviewed</span></div><div><strong>11</strong><span>Node regression suites passed</span></div><div><strong>5</strong><span>starter collaboration seats per new organization</span></div></div><p class="boundary">PHP/MySQL execution, real-browser layout, media exports, email and payments require host validation. No production installation was changed during this review.</p></div></header><div class="layout"><nav aria-label="Guide sections"><p>In this guide</p><a href="#install">Install & validate</a><a href="#workspace">Workspace behavior</a><a href="#features">All 31 features</a><a href="#verification">Validation evidence</a><small>Extract the source ZIP into your existing application root. Keep your database, private configuration, encryption keys and media.</small></nav><main><section id="install" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.1</p><h1>Install & validate</h1><p><strong>Release:</strong> 20261202.1 · <strong>Date:</strong> 2 December 2026<br><strong>Purpose:</strong> overwrite the existing application&#39;s source, apply an additive database update, and validate creator, organization and creative-team workflows.</p>
+<h2>What you are receiving</h2>
+<p>This is the complete active application source, including the existing media engines, accounts, billing, support, reviews, workflows and administration. It keeps the Core PHP/MySQL/FFmpeg architecture in the supplied archive. The ZIP opens directly to <code>app/</code>, <code>bin/</code>, <code>public/</code>, <code>modules/</code> and the other application directories; it has no extra enclosing project folder.</p>
+<p>The new work completes the connected creator and organization setup flow, adds organization-linked creative-team administration, improves the main management screens, and makes worker status consistent. The full 31-feature inventory is in <code>docs/FEATURE_AUDIT.md</code>; actual checks and remaining runtime tests are in <code>docs/VALIDATION_20261202.md</code>. The self-contained <code>docs/UPDATE_GUIDE_20261202.html</code> combines the installation guide, feature audit and validation report.</p>
+<p><strong>Validation boundary:</strong> eleven pure Node suites and 25 browser JavaScript syntax checks passed. PHP and MySQL were unavailable in the build environment, and a working real browser could not access the fixture. PHP execution, MySQL migration, rendered browser layout, actual media exports and external services still require validation on your host. No production website or production database was modified while preparing this release.</p>
+<h2>Install over your current application</h2>
+<h3>1. Back up the current installation</h3>
+<p>Export the existing MySQL database and copy the current application directory, including its private configuration, encryption keys, uploads and outputs. Keep the matching code and database backup together. Schedule a short maintenance window so requests and background jobs do not run through partially replaced files. Stop the existing worker through the service or process manager you normally use.</p>
+<p>Do not delete the existing application directory or initialize a new database. This package is prepared for an in-place source update.</p>
+<h3>2. Extract the ZIP into the application root</h3>
+<p>Upload and extract <strong>the contents</strong> of <code>Revupix_Complete_Update_20261202.zip</code> into the folder that already contains your <code>app/</code>, <code>public/</code>, <code>config/</code> and <code>modules/</code> directories—typically your existing <code>public_html</code> application root. Allow replacement of files included in the package. Do not extract it into <code>public/</code> or add a second nested <code>public_html</code> directory.</p>
+<p>The package excludes these live files so extraction leaves them in place:</p>
+<ul>
+<li><code>config/local.php</code> and existing database credentials.</li>
+<li><code>config/app.key</code>, <code>config/hosting-owner.php</code> and <code>config/hosting.php</code>.</li>
+<li><code>modules/brand/config/auth.key</code>.</li>
+<li>Live files under <code>storage/</code> and <code>modules/brand/storage/</code>, including originals, results, sessions, logs and backups. Only storage protection/placeholder files are included.</li>
+<li>Local FFmpeg/Python binaries, downloaded caption models and other runtime tools.</li>
+</ul>
+<p>Keep those files. Existing encrypted settings and account sessions depend on the original keys. If you customized web-server rules after making the supplied source archive, merge your host-specific rules with the included <code>.htaccess</code> configuration.</p>
+<p>The original upload included multiple nested copies of the project. The release contains the active runtime tree. Extraction does not delete unrelated files already on the server.</p>
+<h3>3. Apply the database update once as an administrator</h3>
+<p>Open the existing studio, sign in with your current installation administrator, and follow the database-update prompt. You can open the page directly:</p>
+<pre><code class="language-text">/public/upgrade.php
+</code></pre>
+<p>If the domain&#39;s document root already points to the application&#39;s <code>public/</code> directory, use <code>/upgrade.php</code> instead. For an application installed below a URL prefix, retain that prefix.</p>
+<p>Enter the current administrator password and a fresh authenticator or recovery code when your MFA policy requires it. Choose <strong>Apply workspace update</strong>. A successful update returns to <strong>Organization &amp; team</strong>.</p>
+<p>The authenticated browser path checks the existing application schema and applies any required compatible migration stages. The workspace stage adds fields/indexes and creates a General creative team for existing organizations with an active member-owner. It does not reset the database, account passwords, purchased seats, saved media or billing records.</p>
+<p>For a terminal on an already-current installation like the supplied source, the workspace migration is also available from the application root:</p>
+<pre><code class="language-sh">php bin/migrate-workspaces.php
+</code></pre>
+<p>This command requires the previous application migrations to be installed. Use the browser upgrade path if the earlier schema version is uncertain. The migration is designed to be repeatable; confirm repeat-run behavior on your host as part of validation.</p>
+<h3>4. Restart processing and refresh the studio</h3>
+<p>Restart the existing unified worker through the host&#39;s service/process manager. Its command is:</p>
+<pre><code class="language-sh">php worker/suite.php
+</code></pre>
+<p>This is a long-running process; keep it under the host&#39;s supported process manager. Closing a terminal without a supervisor may stop processing. A host that forbids the required background processes cannot provide the complete media workflow just by uploading PHP files.</p>
+<p>Hard-refresh the studio. Open <strong>Operations</strong> and inspect the separate cleanup, branding and supervisor indicators. A fresh heartbeat is a readiness signal; complete a real image and short video export to verify processing.</p>
+<h3>5. Run the read-only deployment check</h3>
+<p>From the application root:</p>
+<pre><code class="language-sh">php bin/check-workspaces.php
+</code></pre>
+<p>For a machine-readable result:</p>
+<pre><code class="language-sh">php bin/check-workspaces.php --json
+</code></pre>
+<p>This command reads schema, ownership, role, invitation and linked-team consistency, plus worker/runtime readiness. It does not seed, delete, repair or change data. Exit code 0 means required checks passed; 1 means a consistency/configuration check needs attention; 2 means it could not finish. Optional caption configuration is reported separately. This command itself has been source-reviewed but has not been executed in the build environment.</p>
+<h3>6. Validate the user journeys below</h3>
+<p>Use distinct test accounts for owner, administrator and ordinary member. Check the browser from a separate session for each role. Keep historical destructive test suites away from your current production database.</p>
+<h2>Creator, organization and team behavior</h2>
+<h3>Personal creator</h3>
+<ul>
+<li>Choose <strong>Personal creator</strong> during registration, or complete the setup screen after signing in.</li>
+<li>Save full name, workspace display name and time zone.</li>
+<li>Follow the account&#39;s real setup checklist, including saved brand styles and first creative work.</li>
+<li>Create an organization later from <strong>Organization &amp; team</strong>.</li>
+</ul>
+<h3>Organization owner</h3>
+<ul>
+<li>Create an organization with name, legal name, website, industry, country, time zone, description and billing contact.</li>
+<li>Creation makes a <strong>General</strong> creative team automatically.</li>
+<li>New organizations start with <strong>five collaboration seats including the owner</strong>. They do not receive a paid rendering allowance merely by creating an organization.</li>
+<li>Existing organizations keep their configured seat limit. Paid subscriptions, owner grants and scheduled seat reductions continue to determine applicable capacity.</li>
+<li>Manage members, organization administrators, invitations, creative teams and organization settings from one area.</li>
+<li>Organization owners must transfer ownership before leaving. Organization administration is separate from installation-wide product administration.</li>
+</ul>
+<h3>Invitations and seats</h3>
+<ul>
+<li>Invite an email address with an organization role and a selected creative-team role.</li>
+<li>Invitations expire after seven days. Pending invitations reserve available capacity.</li>
+<li>Copy a private invitation link, renew/resend an invitation, or revoke it.</li>
+<li>When SMTP is unavailable, the owner can still copy the link; the UI reports that email was not sent.</li>
+<li>Acceptance requires the signed-in account&#39;s email to match the invitation. Wrong-email, expired and revoked invitations must be rejected.</li>
+<li>Sign-in and registration preserve the invitation destination.</li>
+<li>Joining or creating an organization asks for acknowledgement if the account has active personal billing. It does not silently cancel that subscription.</li>
+</ul>
+<h3>Creative teams</h3>
+<ul>
+<li>Create additional teams within the organization, rename them, and edit descriptions.</li>
+<li>Add existing organization members as <strong>manager</strong>, <strong>editor</strong> or <strong>reviewer</strong>.</li>
+<li>Use the existing publication/template and private-working-copy workflows from the linked creative tools.</li>
+<li>Archive and restore additional teams. The General team remains the organization-wide default.</li>
+<li>Removing or leaving an organization removes linked team access and revokes relevant publications. Personal originals, independent legacy teams and existing imported working copies are preserved.</li>
+<li>One account belongs to one organization at a time in this release. Organization deletion and multi-organization switching are not added by this update.</li>
+</ul>
+<p>The detailed implementation and role boundaries are documented in <code>docs/WORKSPACE_SETUP.md</code>.</p>
+<h2>Design and product changes</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Updated behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Organization &amp; team</td>
+<td>Creator profile, organization identity, seat summary, member search, invitations, teams, settings and recent activity. Role-sensitive controls use actual server permissions.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td>A new Overview leads with configuration readiness and relevant actions; detailed product/brand/billing/account settings remain available in their tabs.</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>Separate engine/supervisor state, combined queue metrics, runtime requirements, storage breakdown, customer processing and items needing attention. Missing disk data is shown explicitly.</td>
+</tr>
+<tr>
+<td>Support</td>
+<td>Help shortcuts, request summaries, search/status filters and useful first-request guidance.</td>
+</tr>
+<tr>
+<td>Plans &amp; usage</td>
+<td>Current allowance/storage/workspace context and clearer plan actions. Organization creation is available without pretending checkout is configured.</td>
+</tr>
+<tr>
+<td>Tool library</td>
+<td>Organized starting actions, searchable categories and clearer tool cards. Administrative capabilities remain role-filtered.</td>
+</tr>
+<tr>
+<td>Shared shell and editor</td>
+<td>Improved spacing, surfaces, table/form hierarchy, dialogs and responsive rules; the branding editor loads the shared style refinements.</td>
+</tr>
+<tr>
+<td>Worker status</td>
+<td>The header and Operations use the same current state, including partial availability and a paused queue.</td>
+</tr>
+<tr>
+<td>Legacy endpoints</td>
+<td>Five root endpoint aliases now forward to their canonical public endpoints while preserving request method and query.</td>
+</tr>
+</tbody></table></div>
+<p>Real empty data stays empty: invoices require actual billing events, support needs a real request, and results need completed processing. The update supplies meaningful guidance without fabricated customer activity.</p>
+<h2>Acceptance checklist</h2>
+<ol>
+<li><strong>Existing data:</strong> existing owner signs in; prior users, projects, settings, encrypted credentials and outputs remain available after the update.</li>
+<li><strong>Creator:</strong> register a personal account, save profile/time zone, save a brand kit, and confirm checklist/profile state survives a new session.</li>
+<li><strong>Organization:</strong> create it, edit company details, confirm General and five starter seats; confirm a pre-existing organization&#39;s seat limit is unchanged.</li>
+<li><strong>Invitations:</strong> invite a second account, use the correct email, test wrong-email rejection, revoke, renew, expiry and capacity. A resend invalidates the earlier token.</li>
+<li><strong>Roles:</strong> verify member cannot manage organization settings; organization admin can manage permitted membership actions; only owner can change organization administrator roles and transfer organization ownership.</li>
+<li><strong>Teams:</strong> create a team, add members with each creative role, publish/share a template, archive/restore, remove a member and confirm linked access is lost while personal content remains.</li>
+<li><strong>Billing:</strong> check personal-subscription acknowledgement, real shared allowance, reservations and the configured provider/grant flow. Test live billing integrations in provider sandbox mode first.</li>
+<li><strong>Media:</strong> upload an image and video, run cleanup and branding, inspect comparison/output, download, cancel/retry a job, and verify activity/storage counters.</li>
+<li><strong>Account/support:</strong> test verification/reset/MFA, invitation mail, a support ticket/reply and in-app notifications.</li>
+<li><strong>Browser:</strong> inspect desktop/mobile widths, long names, modal forms, navigation, keyboard focus and landing-page upload handoff.</li>
+<li><strong>Recovery:</strong> repeat the migration and rehearse backup restoration in an isolated copy. Confirm no duplicate General team or memberships.</li>
+</ol>
+<h2>Remaining host setup and validation</h2>
+<p>The code paths for these features are present, but success depends on your installation:</p>
+<ul>
+<li>PHP/MySQL execution and migration acceptance; actual permission and concurrency tests across separate sessions.</li>
+<li>FFmpeg, FFprobe, Python/native libraries, writable storage and a supervised background worker.</li>
+<li>SMTP for real invitation, verification, reset and notification delivery. Required email verification remains enabled by default; an administrator can deliberately disable that policy where appropriate.</li>
+<li>Real plan pricing, Stripe/Razorpay merchant configuration and signed webhooks, if using paid checkout. Owner-granted complimentary access is a separate existing option.</li>
+<li>Local speech models for captions and the libraries needed for custom fonts, SVG and analysis.</li>
+<li>Google Drive/S3/WebDAV/webhook credentials for connectors you choose to enable.</li>
+<li>Final HTTPS application URL, business/support/public-policy information, folder automation paths and backup restore rehearsal.</li>
+<li>Optional Chrome Web Store publication; the supplied companion can be installed unpacked.</li>
+</ul>
+<p>Do not interpret a feature-directory card or a successful source check as proof that these services are configured.</p>
+<h2>Tests and release integrity</h2>
+<p>The build passed eleven pure Node suites, syntax checks for all 25 canonical browser JavaScript files, 31 tool destinations, 38 referenced browser assets, five root redirect contracts and 16 matching editor-asset mirrors. The workspace suite contains 33 frontend contract checks. These use API/DOM fixtures where described; they do not execute PHP.</p>
+<p><code>tests/workspaces.php</code> supplies database-domain acceptance cases for an explicitly permitted isolated database named <code>revupix_workspace_test_&lt;8 hexadecimal characters&gt;</code>. Its fixture transaction is rolled back, but migrations run before the transaction. Run it only on an isolated development database. <code>tests/workspaces-ui.cjs</code> supplies a Chromium fixture harness. Neither PHP integration nor the real-browser harness successfully ran here.</p>
+<p><code>BUILD_MANIFEST.json</code> contains a SHA-256 digest for every packaged source file and a list of additions/changes against the supplied ZIP. The adjacent <code>.sha256</code> file identifies the complete archive. The release builder uses an allowlist and rejects live credentials, private keys, runtime storage and nested project copies. The old recursive <code>bin/package.py</code> entry point now delegates to that builder.</p>
+<p>To verify a downloaded release from a copy of the source:</p>
+<pre><code class="language-sh">python3 bin/verify-package.py /path/to/Revupix_Complete_Update_20261202.zip
+</code></pre>
+<p>For rollback, restore the matching backup of the application and database together through your normal recovery process. The workspace migration contains no database reset operation. Historical reset/restore test scripts remain development-only.</p>
+</section>
+<section id="workspace" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.1</p><h1>Workspace behavior</h1><p>This update keeps the existing Core PHP/MySQL architecture. One account can belong to one organization at a time. A creator can create an organization later, and a member can return to a personal creator workspace by leaving. The organization owner must transfer ownership before leaving.</p>
+<h2>Apply the database update</h2>
+<p>Use the administrator&#39;s <strong>Apply database update</strong> page included in this release, or run the following from the application root:</p>
+<pre><code class="language-sh">php bin/migrate-workspaces.php
+</code></pre>
+<p>The migration adds columns and indexes, records <code>workspace_schema_version = 1</code>, and creates a General creative team for existing organizations whose active owner is still a member. Existing active organization members join that team. It preserves existing users, personal files, billing records, purchased seat counts and independent creative teams. Repeating the migration does not create duplicate teams or reset settings.</p>
+<p>The migration does not replace <code>config/local.php</code>, encryption keys, uploads or output files. New workspace endpoints return an explicit upgrade-required response until all required columns are present. Existing sign-in remains available so an administrator can perform the upgrade.</p>
+<h2>Creator setup</h2>
+<p>Creators can set their full name, workspace display name and time zone. The completion state is stored on the account. New registration creates the account and its selected creator/organization setup in one transaction, so invalid organization data does not leave a partially registered account.</p>
+<h2>Organization setup</h2>
+<p>An organization profile contains its display name, legal name, website, industry, country, time zone, description and billing email. The billing email is available through organization management only; common account responses do not expose it to members.</p>
+<p>New organizations receive five starter collaboration seats, including the owner. These seats do not grant a paid video allowance. Existing organizations retain their current seat count; their existing fallback policy is preserved. Paid seat capacity and a scheduled reduction are still enforced by the billing subsystem. Entitlement reconciliation returns a new organization to its saved starter-seat baseline when no paid coverage applies.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Organization role</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owner</td>
+<td>Organization profile, invitations, administrator roles, members, organization teams, billing and ownership transfer</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Organization profile, member invitations, ordinary member removal and organization team management</td>
+</tr>
+<tr>
+<td>Member</td>
+<td>Organization directory, assigned creative teams and own personal workspace</td>
+</tr>
+</tbody></table></div>
+<p>Only the owner can invite or promote an organization administrator, remove another administrator or transfer ownership. A global product-administrator role does not grant membership in another customer&#39;s organization.</p>
+<h2>Invitations and seats</h2>
+<p>Invitations are bound to an email address, expire after seven days and use a cryptographically random token stored only as a hash. The invited person must sign in or register using the same email address. Invitation creation, renewal, revocation and acceptance lock the organization record while checking membership and capacity.</p>
+<p>Active pending invitations reserve seats. Reinviting the same email or renewing an invitation invalidates previous links and keeps one pending reservation. Revoking an invitation releases its reservation. A subscription reduction may leave more reservations than future seats; acceptance checks the current effective capacity again and does not overfill it.</p>
+<p>Invitation email is optional. The response always provides a copyable link; an SMTP failure does not discard the invitation or report it as successfully emailed. Public registration continues to follow the installation&#39;s registration and email-verification policy.</p>
+<p>Creating or joining an organization does not cancel an existing personal payment subscription. Accounts with one must explicitly acknowledge this before changing membership.</p>
+<h2>Creative teams</h2>
+<p>New organizations include a General team. New accepted members join its active default team as editors unless a different valid team role was selected when inviting. Owners or organization administrators can create additional teams, rename them, assign organization members, archive them and restore them.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Creative role</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Manager</td>
+<td>Team settings and membership; publish, review and use shared work</td>
+</tr>
+<tr>
+<td>Editor</td>
+<td>Publish and use shared work</td>
+</tr>
+<tr>
+<td>Reviewer</td>
+<td>Review shared publications</td>
+</tr>
+</tbody></table></div>
+<p>The team owner remains a manager. Organization members and creative team members are separate roles: becoming an organization administrator does not silently publish a person&#39;s files. Shared work is explicitly published through the existing creative editor.</p>
+<p>Archived teams keep their records and publications, but the editor denies access while archived. A departed or removed organization member loses access to every organization-linked team. Their shared publications are marked revoked; personal media and publication records remain intact. Their independent creative teams remain unchanged. Team ownership held by a departing member moves to the current organization owner so the organization is not stranded.</p>
+<p>Existing independent creative teams remain available in the shared-workspace editor. Organization-linked membership changes are performed from <strong>Organization &amp; team</strong>, where organization boundaries and lifecycle rules are enforced consistently.</p>
+<h2>Validation</h2>
+<p><code>tests/workspaces.php</code> contains database-backed checks for migration repetition, creator setup, organization creation/profile changes, role permissions, email-bound invitation acceptance, renewal/revocation, reserved seats, archived teams, cross-organization access, member removal and personal-subscription acknowledgement.</p>
+<p>Run it only from an isolated application copy connected to a separately installed database named <code>revupix_workspace_test_</code> followed by eight hexadecimal characters:</p>
+<pre><code class="language-sh">WORKSPACE_TEST_ALLOW=1 php tests/workspaces.php
+</code></pre>
+<p>The script refuses a production or generally named database, and its domain fixtures are rolled back. Migration DDL runs before that fixture transaction. Passing the domain script does not replace browser, mail-delivery or payment-provider acceptance tests. The release report states which checks were actually executed in the build environment.</p>
+</section>
+<section id="features" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.1</p><h1>All 31 features</h1><p><strong>Review date:</strong> 2 December 2026. <strong>Source:</strong> the supplied <code>_public_html (1).zip</code> and the workspace update built from it.</p>
+<h2>What the review found</h2>
+<p>The application is substantially implemented. Its 31-item catalogue is backed by processing, account, billing, collaboration, and administration code. However, the original organization screen exposed only a name, members, invitations, and a few actions. Creator onboarding, organization settings, invitation management, organization roles, and linked creative-team management were incomplete as a product experience. The workspace update addresses that connected workflow.</p>
+<p>The screenshots showing zero completed files, no support requests, no invoices, and no subscriptions are consistent with real empty account activity. These screens should guide the first action; adding fictitious records would make them misleading. A payment history will remain empty until an actual subscription/payment exists, and support remains empty until someone opens a request.</p>
+<p>The original top-bar worker indicator could remain stale while Operations displayed a fresh result. Cleanup and branding also have separate worker heartbeats. The update presents these states consistently. Five accidental root endpoint copies referenced files outside the application directory; they now redirect to the canonical <code>/public/</code> endpoint while preserving API request methods and query strings.</p>
+<p><strong>Verification boundary:</strong> source inspection and local JavaScript checks are evidence of code presence and navigation integrity. They do not prove live MySQL transactions, server rendering, email delivery, merchant checkout, or external integrations. PHP and MySQL executables were unavailable in the review environment. Run the supplied hosting validation steps after deploying.</p>
+<h2>Complete planned feature inventory</h2>
+<p>The catalogue below uses the application’s actual feature names. “Implemented” means a corresponding UI and server/worker path were found; it does not mean every feature was exercised on your hosting account.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Planned feature</th>
+<th>Current implementation and practical limits</th>
+<th>Source evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Automatic watermark removal</td>
+<td>Implemented automatic detection and batch cleanup. Detection is specialized for supported corner marks; uncertain/no-match results need review. It does not guarantee removal of every watermark.</td>
+<td><code>app/automatic.php</code>, <code>bin/auto_detect.py</code>, <code>app/processing.php</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Automatic video repair</td>
+<td>Implemented timing repair, audio timestamp correction, brightness-flicker reduction, and cleanup stabilization. It cannot recreate missing footage or destroyed detail.</td>
+<td><code>app/video-care.php</code>, <code>bin/video_health.py</code>, <code>app/processing.php</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Previews &amp; comparison</td>
+<td>Implemented short previews, original/result comparison, result playback, and processing reports. A real completed file is needed for comparison.</td>
+<td><code>public/assets/studio.js</code>, <code>public/assets/pages.js</code>, <code>app/quality.php</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Precise removal controls</td>
+<td>Implemented up to eight normalized areas with timing, tracking, and enhanced reconstruction. Tracking can report loss rather than silently claim success.</td>
+<td><code>app/product.php</code>, <code>app/processing.php</code>, <code>public/assets/studio.js</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Saved removal presets</td>
+<td>Implemented named preset save, list, reuse, and delete. Empty until a user saves a preset.</td>
+<td><code>public/product-api.php</code>, <code>public/assets/pages.js</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Batch queue &amp; output settings</td>
+<td>Implemented multi-file uploads, queue priorities, cancellation, retry/reprocess, resolution/quality/audio settings, and naming patterns. Requires running processing workers.</td>
+<td><code>public/api.php</code>, <code>public/product-api.php</code>, <code>worker/queue.php</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Add your own watermark</td>
+<td>Implemented image/video projects with layered logos, text, QR assets, position, resize, rotation, opacity, timing, and export. The single-project route supports images; the video-batch route is specifically for videos.</td>
+<td><code>modules/brand/app/engine.php</code>, <code>modules/brand/app/studio-export.php</code>, <code>public/brand/assets/app.js</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Watermark a video batch</td>
+<td>Implemented saved batch workspaces, shared layouts, portrait/landscape/square variants, preview, export, and progress.</td>
+<td><code>modules/brand/app/batch.php</code>, <code>modules/brand/app/premium-batch.php</code>, <code>public/brand/assets/batch-studio.js</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Brand kits &amp; saved styles</td>
+<td>Implemented logo libraries, reusable brand-kit definitions, presets, and saved layouts. Starts empty until a brand is created.</td>
+<td><code>modules/brand/app/studio-api.php</code>, <code>public/brand/assets/studio-v3.js</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Fonts &amp; animated logos</td>
+<td>Implemented custom font/asset import, SVG and animated artwork handling, and lower thirds. Required Python/native rendering libraries must be installed. Font licensing remains the operator’s responsibility.</td>
+<td><code>modules/brand/app/premium-assets.php</code>, <code>modules/brand/bin/premium-media.py</code>, <code>public/brand/assets/premium.js</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Captions &amp; subtitles</td>
+<td>Implemented local transcription, supported language selection, English translation, editable SRT timing/text, and caption application. Local Whisper models are intentionally excluded from the source archive.</td>
+<td><code>modules/brand/app/premium-api.php</code>, <code>modules/brand/app/studio-api.php</code>, <code>modules/brand/bin/setup-transcription.py</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Smart placement &amp; checks</td>
+<td>Implemented local image/face/edge analysis, placement suggestions, and branded output quality tasks. Requires the local analysis libraries and worker.</td>
+<td><code>modules/brand/app/premium-tasks.php</code>, <code>modules/brand/bin/premium-media.py</code>, <code>public/brand/assets/premium.js</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Downloads &amp; ZIP exports</td>
+<td>Implemented protected individual output download, cleanup ZIPs, branded archives, and resumable media responses. Empty until processing succeeds.</td>
+<td><code>public/file.php</code>, <code>public/download.php</code>, <code>modules/brand/app/zip.php</code>, <code>modules/brand/app/premium-files.php</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Client review links</td>
+<td>Implemented expiring guest links, optional passwords, one/two-version comparison, timestamp/drawn comments, optional download, and revoke. Client comparison requires completed MP4 exports.</td>
+<td><code>modules/brand/app/client-review.php</code>, <code>modules/brand/app/premium-api.php</code>, <code>public/brand/client-review.php</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Private reviews</td>
+<td>Implemented invitations to an existing enabled account, review state, comments, and decisions. Media stays protected by review access checks.</td>
+<td><code>modules/brand/app/studio-api.php</code>, <code>modules/brand/app/studio.php</code>, <code>public/brand/assets/studio-v3.js</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Shared creative work</td>
+<td>Implemented manager/editor/reviewer roles, folders, versioned publications, manager locks, private working copies, and unpublish. Original creative-team membership was independent of organizations; the workspace update adds organization-linked team administration while preserving legacy independent teams.</td>
+<td><code>modules/brand/app/premium-teams.php</code>, <code>modules/brand/app/premium-api.php</code>, <code>app/organizations.php</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Organizations &amp; seats</td>
+<td>Original create/join/remove/leave and shared-plan allowances existed. The workspace update adds creator/organization onboarding, organization profiles and roles, invitation lifecycle, and linked team management. New organizations receive five starter collaboration seats without paid rendering entitlement. Existing organization seat limits are preserved; grants/paid billing obey actual plan limits.</td>
+<td><code>app/organizations.php</code>, <code>app/ownership-v9.php</code>, <code>app/billing-v9.php</code>, <code>public/assets/workspaces.js</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Cloud delivery &amp; integrations</td>
+<td>Implemented optional Google Drive OAuth and upload workflow, S3/WebDAV transfers, signed webhooks, and translation connector. Credentials, provider account setup, endpoint access, and live verification are still required.</td>
+<td><code>modules/brand/app/google-drive.php</code>, <code>modules/brand/app/premium-integrations.php</code>, <code>public/brand/assets/google-drive.js</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td>Account security</td>
+<td>Implemented login/password flows, TOTP MFA, recovery codes, session/device revocation, CSRF protection, and permission checks. Remote signup and verified-email processing require working mail configuration when the administrator enables required email verification; deliberately disabling that policy permits signup without SMTP.</td>
+<td><code>app/security.php</code>, <code>public/api.php</code>, <code>public/product-api.php</code>, <code>public/assets/experience.js</code></td>
+</tr>
+<tr>
+<td>20</td>
+<td>Notifications &amp; support</td>
+<td>Implemented in-app notifications, optional completion emails, customer/staff ticket lists, replies/statuses, and linked result diagnostics. A clear empty inbox is expected before real events.</td>
+<td><code>app/experience.php</code>, <code>app/experience-api.php</code>, <code>public/assets/experience.js</code></td>
+</tr>
+<tr>
+<td>21</td>
+<td>Storage &amp; retention</td>
+<td>Implemented account storage accounting, unfinished-upload/temp/backup cleanup, recycle/purge controls for branded content, and source lifecycle retention. Free video retention is configurable; paid/complimentary policy differs.</td>
+<td><code>app/retention-v8.php</code>, <code>app/policy-v8.php</code>, <code>app/suite-storage.php</code>, <code>modules/brand/app/premium.php</code></td>
+</tr>
+<tr>
+<td>22</td>
+<td>Plans &amp; daily usage</td>
+<td>Implemented daily/free and billing-period counters, reservations, organization shared allowance, plan cards, Stripe/Razorpay checkout, webhooks, invoices, renewals, cancellation, and subscription changes. Prices/merchant keys/webhooks require configuration.</td>
+<td><code>app/billing.php</code>, <code>app/billing-v9.php</code>, <code>app/billing-lifecycle.php</code>, <code>public/assets/pages.js</code></td>
+</tr>
+<tr>
+<td>23</td>
+<td>Chrome companion</td>
+<td>Implemented extension upload, restricted revocable pairing token, resume, and queue actions. Unpacked install is supplied; store publication needs your developer account and approval.</td>
+<td><code>extension/manifest.json</code>, <code>extension/uploader.js</code>, <code>public/extension.php</code></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Saved automatic workflows</td>
+<td>Implemented saved cleanup/repair/branding/caption/export-format workflows with durable run state and recovery. Caption steps require a local model; branding steps require a saved project.</td>
+<td><code>app/workflows-v8.php</code>, <code>app/workflows-v9.php</code>, <code>app/batch-autofinish.php</code>, <code>public/assets/v8.js</code></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Unified project timeline</td>
+<td>Implemented searchable activity from owned uploads, cleanup work, and branded exports. Empty until the account has activity.</td>
+<td><code>app/v8-api.php</code>, <code>public/assets/v8.js</code></td>
+</tr>
+<tr>
+<td>26</td>
+<td>Recover interrupted uploads</td>
+<td>Implemented stored upload identities, offset/chunk checks, pending-upload discovery, and resume after the user reselects the same file.</td>
+<td><code>public/api.php</code>, <code>app/v8-api.php</code>, <code>public/assets/v8.js</code>, <code>public/assets/studio.js</code></td>
+</tr>
+<tr>
+<td>27</td>
+<td>Account data requests</td>
+<td>Implemented personal-data export, deletion request, admin review/preflight, ownership checks, durable erasure jobs, and transfer ownership. Deletion is a separate explicit operation.</td>
+<td><code>app/privacy-api.php</code>, <code>app/privacy-v9.php</code>, <code>app/ownership-v9.php</code>, <code>public/assets/v8.js</code></td>
+</tr>
+<tr>
+<td>28</td>
+<td>Audio care</td>
+<td>Implemented loudness normalization, peak limiting, timestamp/offset repair, and optional denoise in saved workflows. Lost/clipped source detail is not reconstructable.</td>
+<td><code>app/video-care.php</code>, <code>app/workflows-v9.php</code>, <code>bin/video_health.py</code></td>
+</tr>
+<tr>
+<td>29</td>
+<td>Complimentary company access</td>
+<td>Implemented owner-only personal/organization plan grants, seats, expiry, reason/audit trail, and revocation. This is a real alternative to collecting payment when the product owner grants access.</td>
+<td><code>app/owner-grants.php</code>, <code>app/admin-api.php</code>, <code>public/assets/admin.js</code></td>
+</tr>
+<tr>
+<td>30</td>
+<td>Folder automation &amp; workers</td>
+<td>Implemented approved server-side folder roots, stable-file discovery/import, saved workflows, supervisor, workers, recovery, and capacity controls. A browser cannot substitute for a host background process.</td>
+<td><code>worker/suite.php</code>, <code>worker/queue.php</code>, <code>app/hosting-tools.php</code>, <code>app/operations.php</code></td>
+</tr>
+<tr>
+<td>31</td>
+<td>Operations &amp; backups</td>
+<td>Implemented queue/disk/customer metrics, retries, operational policy, cleanup, combined record/media backups, restore safeguards, and launch checks. Backup/restore must be validated on the chosen host.</td>
+<td><code>app/experience.php</code>, <code>app/operations.php</code>, <code>app/release.php</code>, <code>public/assets/experience.js</code></td>
+</tr>
+</tbody></table></div>
+<h2>Original gaps addressed by this update</h2>
+<ol>
+<li>No connected choice between a personal creator workspace and organization setup.</li>
+<li>Organization profile/settings and membership roles were absent from the main product.</li>
+<li>Pending invitations lacked practical management such as revoke and resend; invitation sign-in return routing was incomplete.</li>
+<li>Creative-team membership and organization membership were presented as disconnected features. Existing organizations now receive a real General team; existing independent creative teams remain independent. Removing a member revokes linked publications and team access without deleting the account or its personal source files.</li>
+<li>Worker information could differ between the top bar and Operations because their refresh behavior differed.</li>
+<li>Administration, support, tools, and billing surfaces gave little guidance when an account had no activity.</li>
+<li>Five stray application-root endpoints used incorrect relative includes instead of canonical public endpoints.</li>
+<li>The uploaded tree contained nested copies of the whole project; an overwrite package must contain the actual runtime tree and preserve private configuration/media.</li>
+<li>Personal-data export now includes the new workspace profile, the account’s own memberships and its addressed organization invitations, with tokens and other invitees excluded.</li>
+</ol>
+<h2>What still needs deployment or real-service validation</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Remaining item</th>
+<th>What must be done</th>
+<th>Completion evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Database migration</td>
+<td>Apply the additive workspace migration to the existing Revupix database and rerun it once to confirm idempotency. Keep existing users/media/settings.</td>
+<td>Creator, organization, invitation, and linked team screens load; rerun makes no duplicate members/teams.</td>
+</tr>
+<tr>
+<td>PHP/MySQL integration</td>
+<td>Run actual creator signup, org setup, invitation acceptance, role changes, archive/restore, and member removal against the hosting database.</td>
+<td>Two or more separate accounts demonstrate the intended permissions and rejected unauthorized actions.</td>
+</tr>
+<tr>
+<td>Background processing</td>
+<td>Configure PHP CLI, FFmpeg/FFprobe, Python libraries, and the unified worker; confirm host permits persistent processes or the documented supervisor setup.</td>
+<td>Supervisor, cleanup, and branding health are fresh; a real image and video finish successfully.</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>Configure SMTP sender/authentication/TLS and confirm inbox delivery; test verification, password reset, invitation, and completion notices.</td>
+<td>Real test message and auth/invitation links work from a second session.</td>
+</tr>
+<tr>
+<td>Billing</td>
+<td>Configure actual priced plans and Stripe/Razorpay credentials/webhooks, or deliberately use owner-granted company access.</td>
+<td>Sandbox checkout, signed webhook, plan/seat update, invoice, cancellation, and refund scenarios reconcile.</td>
+</tr>
+<tr>
+<td>Local captions and advanced assets</td>
+<td>Install the appropriate local Whisper models and image/font/SVG libraries.</td>
+<td>Short local speech transcription and an SVG/custom-font export complete on the server.</td>
+</tr>
+<tr>
+<td>Optional cloud services</td>
+<td>Configure only the connectors you intend to use and test their permissions, callbacks, quotas, and transfers.</td>
+<td>A test output reaches the selected authorized destination and disconnect/revoke works.</td>
+</tr>
+<tr>
+<td>Production URL and policy</td>
+<td>Save the final HTTPS public URL, business identity, contact/support and refund policy, and approved folder paths.</td>
+<td>Login/email/review/payment callback links resolve to the correct site and public pages show your real details.</td>
+</tr>
+<tr>
+<td>Backup recovery</td>
+<td>Make a backup and perform a restore rehearsal on an isolated staging copy.</td>
+<td>Accounts, encrypted configuration, source files and outputs survive; restored sessions are invalidated as designed.</td>
+</tr>
+<tr>
+<td>Chrome store listing</td>
+<td>Optional publication of the supplied companion extension.</td>
+<td>Approved listing URL saved in Administration; unpacked installation can be used beforehand.</td>
+</tr>
+</tbody></table></div>
+<p>No merchant keys, email credentials, caption models, successful payments, or customer activity are invented by the code update.</p>
+<h2>Checks performed in the review environment</h2>
+<ul>
+<li>All 24 original canonical browser JavaScript files passed <code>node --check</code> before the update.</li>
+<li>All 31 catalogue destinations resolved to a main route, an accepted embedded-editor route, or the supplied extension page.</li>
+<li>All 34 static JavaScript/CSS references across the main studio, landing page, and embedded editor pointed at existing files.</li>
+<li>Eight existing pure JavaScript regression suites passed: <code>suite-routes.cjs</code>, <code>public-demo.cjs</code>, <code>workspace-views.cjs</code>, <code>workspace-sample.cjs</code>, <code>brand-studio-entry.cjs</code>, <code>workspace-brand.cjs</code>, <code>clean-retry-ui.cjs</code>, and <code>result-preview.cjs</code>.</li>
+<li><code>tests/route-integrity.cjs</code> adds a repeatable catalogue/assets/canonical-redirect contract check.</li>
+<li>The original 16 embedded-editor asset files in <code>public/brand/assets</code> matched their <code>modules/brand/public/assets</code> counterparts. Updated files in either tree must remain synchronized.</li>
+</ul>
+<p>These are source and JavaScript checks. They do not replace the hosted validation above. Consult the release validation report for checks rerun after all modifications.</p>
+<h2>Test isolation</h2>
+<p>Many historical PHP tests explicitly require the database name <code>watermark_remover_v2_dev</code> and a server at <code>http://127.0.0.1:8097/</code>. Some create/delete fixtures, restore backups, or change settings and depend on JSON fixtures from earlier suites. Run them only against an isolated development database. Do not run reset/restore tests against your existing production data.</p>
+</section>
+<section id="verification" class="chapter"><p class="chapter-kicker">Revupix · release 20261202.1</p><h1>Validation evidence</h1><p><strong>Date:</strong> 2 December 2026<br><strong>Application reviewed:</strong> the supplied Revupix <code>_public_html (1).zip</code>, with the December workspace update applied to a local working copy.</p>
+<h2>Result and verification boundary</h2>
+<p>The JavaScript syntax and the eleven listed pure Node regression suites passed. Source review covered the creator/organization/team lifecycle, migration wiring, permissions, invite capacity and expiry, health reporting, upgrade authorization, and route/asset integration.</p>
+<p><strong>This is not a claim of completed live acceptance testing.</strong> PHP and MySQL executables were unavailable in this environment. A working local Chromium executable was also unavailable, and the cloud browser could not access the local fixture server. Consequently, no PHP lint result, database integration result, actual visual browser result, successful media render, email delivery, or live payment result is claimed.</p>
+<p><strong>No production website or production database was changed.</strong> Changes were made to the uploaded source copy for you to deploy and validate.</p>
+<h2>Checks actually run</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Browser JavaScript syntax</td>
+<td><strong>25 files passed; 0 failed</strong></td>
+<td>Every <code>.js</code> under canonical <code>public/assets</code>, served <code>public/brand/assets</code>, and <code>extension</code>.</td>
+</tr>
+<tr>
+<td><code>tests/public-demo.cjs</code></td>
+<td>Passed</td>
+<td>Public demo scene timing, pause/resume/replay, background/modal suspension, manual comparison, and reduced-motion behavior using simulated DOM.</td>
+</tr>
+<tr>
+<td><code>tests/workspace-views.cjs</code></td>
+<td>Passed</td>
+<td>Plan enquiry/checkout eligibility, account security, updated team/support views, inbox, and workflow empty states.</td>
+</tr>
+<tr>
+<td><code>tests/workspace-sample.cjs</code></td>
+<td>Passed</td>
+<td>Optional sample behavior, authentication, packaged media validity, regular upload path, and cancellation.</td>
+</tr>
+<tr>
+<td><code>tests/brand-studio-entry.cjs</code></td>
+<td>Passed</td>
+<td>Shared direct/landing studio entry, cache versions, escaped brand identity, and editable welcome text.</td>
+</tr>
+<tr>
+<td><code>tests/workspace-brand.cjs</code></td>
+<td>Passed</td>
+<td>Embedded branding routes, project links, draft-save flow, active-upload guard, and navigation motion behavior.</td>
+</tr>
+<tr>
+<td><code>tests/clean-retry-ui.cjs</code></td>
+<td>Passed</td>
+<td>Zero-allowance batch action, duplicate click protection, deferred jobs/reset time, cancellation, comparison, and upload handoff.</td>
+</tr>
+<tr>
+<td><code>tests/result-preview.cjs</code></td>
+<td>Passed</td>
+<td>Result video/image markup, polling continuity, navigation, download links, and player close.</td>
+</tr>
+<tr>
+<td><code>tests/suite-routes.cjs</code></td>
+<td><strong>10 route cases passed</strong></td>
+<td>Sign-in return destinations, legacy fragments, account forwarding, and rejection of unsafe destinations.</td>
+</tr>
+<tr>
+<td><code>tests/route-integrity.cjs</code></td>
+<td><strong>31 destinations, 38 assets, 5 redirect contracts passed</strong></td>
+<td>Every catalogue route maps to an implemented main route, accepted editor route, or supplied extension page; static browser assets exist; legacy root endpoint redirects preserve method and guard header separators. PHP redirect execution is not covered.</td>
+</tr>
+<tr>
+<td><code>tests/workspaces-ui-vm.cjs</code></td>
+<td><strong>33 frontend contract checks passed</strong></td>
+<td>Creator/organization presentation, escaping, role-sensitive actions, invitation management, seats, team settings/actions, billing acknowledgement, invitation return routing, and the creator checklist before/after a saved brand kit, with API/DOM doubles.</td>
+</tr>
+<tr>
+<td><code>tests/operations-ui.cjs</code></td>
+<td>Passed</td>
+<td>Operations/support/admin/tool-directory contracts: shared engine state, actual counts, unavailable disk, paused queue, empty states, escaped requests, filters, launch setup, and role-sensitive catalogue visibility.</td>
+</tr>
+<tr>
+<td>Embedded-editor asset mirrors</td>
+<td>Passed</td>
+<td>The 16 files under <code>modules/brand/public/assets</code> match their served <code>public/brand/assets</code> counterparts.</td>
+</tr>
+</tbody></table></div>
+<p>These are executable JavaScript checks with mocks or simulated DOM where stated. They do not execute PHP APIs or establish visual layout correctness on a real browser.</p>
+<h2>Independent source review</h2>
+<h3>Organization and team boundaries</h3>
+<p>Reviewed owner/administrator/member permissions; manager/editor/reviewer creative roles; organization-scoped reads and changes; exact invited-email matching; hashed invitation tokens; expiry/revoke/renew behavior; pending-seat reservations; owner removal restrictions; personal-subscription acknowledgement; linked-team membership removal; and legacy independent-team preservation.</p>
+<p>Issues found during review and corrected before packaging:</p>
+<ul>
+<li>A restricted billing contact could appear through the common account response. The public organization projection now excludes it; organization managers receive it through their permitted settings response.</li>
+<li>Revoked publications could prevent departed members from deleting their personal media. In-use checks now disregard revoked publications after the workspace schema is installed.</li>
+<li>Entitlement reconciliation could reset a newly created organization’s starter seats to one. Starter seat policy is persisted separately; existing organization seat limits are not changed by the migration.</li>
+<li>Existing organizations needed a real shared team. The migration backfills a General team and active member roles while preserving independent teams.</li>
+<li>Personal-data export omitted new profile/membership fields. It now includes the account’s workspace profile, own memberships and addressed invitations without access tokens or other invitees.</li>
+<li>The personal creator checklist always marked its brand-style task incomplete. It now reads the current account’s saved brand-kit count and reflects actual progress.</li>
+</ul>
+<h3>Migration and upgrade path</h3>
+<p>Reviewed <code>bin/migrate-workspaces.php</code>, <code>app/hosting-schema.php</code>, <code>app/organizations.php</code>, and <code>public/upgrade.php</code> together. The workspace version and required-column signatures include the starter-seat and publication-revocation additions. New organization APIs reject requests until the required schema is present. The migration adds missing columns/indexes and uses a versioned, transactional General-team backfill; it does not reset users, media, billing, configuration, or stored keys.</p>
+<p>The browser update path checks the authenticated administrator role, CSRF token, current password and required MFA confirmation. The migration uses the existing installation lock. Source review found no missing include or mismatch between the schema checker and migration additions. The actual MySQL DDL and repeat-run behavior still require execution on the target server or an isolated staging copy.</p>
+<h3>Health and operations</h3>
+<p>Reviewed <code>app/health.php</code> and the Operations queries in <code>app/experience.php</code>. Cleanup, branding and supervisor heartbeats are represented separately. Operations uses the source’s actual cleanup <code>done</code> and branding <code>completed</code> statuses and corresponding timestamp fields. Missing/unreadable storage is represented explicitly. Configuration checks indicate readiness signals; a binary path or fresh heartbeat does not prove a successful end-to-end export.</p>
+<h3>Routes and loader integration</h3>
+<p>Reviewed direct studio loading, the landing-page upload handoff, and embedded branding entry points. <code>workspaces.js</code>, its stylesheet, and workspace polish are included in both studio loading paths with matching release cache versions. All 31 feature routes resolve. Five accidental root endpoint copies now point to the correct <code>public/</code> endpoint instead of including files outside the application tree.</p>
+<h3>Read-only deployment checker</h3>
+<p>Source-reviewed <code>bin/check-workspaces.php</code>. It is CLI-only, checks the workspace schema before querying new fields, and uses read-only SQL for owner membership, organization roles, linked team membership/owner access, and active invitation roles. Health and runtime checks report configuration needs separately; optional local caption models do not force a failing result. The JSON output contains check summaries rather than credentials or account identities. Exit codes are 0 for passing required checks, 1 for checks needing attention, and 2 when checking cannot finish. This command has not been executed here because PHP/MySQL are unavailable.</p>
+<h3>Package inclusion review</h3>
+<p>The update must include the canonical application files, both embedded-editor asset locations, the embedded editor’s shared polish stylesheet link, new workspace/upgrade assets, additive migration, read-only checker, and release documentation. Preserve the hosting installation’s private configuration, encryption keys, installer identity, media, backups and runtime state. Do not distribute the uploaded archive’s accidental nested project copies.</p>
+<p>The historical recursive packager could include the private installer identity and nested project copies. This release replaces its entry point with <code>bin/build-release.py</code>, which uses an explicit source allowlist, rejects private/runtime paths and symlinks, writes a per-file SHA-256 manifest, and verifies archive CRCs, required files and both editor-asset copies. <code>bin/verify-package.py</code> validates the new root-level archive layout. Private installer identity, <code>local.php</code>, application/auth keys, logs, sessions and uploaded media are excluded.</p>
+<h2>Runtime checks still required</h2>
+<p>Run these after backing up and installing the update on your intended hosting environment, preferably with an isolated staging copy first.</p>
+<ol>
+<li><strong>PHP and schema:</strong> run PHP lint on the deployed source, apply the additive migration, rerun it, and confirm no duplicate General teams or membership rows. Existing data and encrypted settings must remain usable.</li>
+<li><strong>Creator flow:</strong> sign up or sign in, choose a personal workspace, save name/time zone, create a brand kit, upload an image and a short video, and verify saved state after refresh/sign-in.</li>
+<li><strong>Organization flow:</strong> create an organization; edit details; invite a second account; renew and revoke links; check that wrong-email, expired, revoked, and duplicate acceptance attempts are rejected.</li>
+<li><strong>Membership and seats:</strong> test ordinary member, administrator and owner boundaries from separate sessions; fill the available seats; check pending invitations reserve capacity; verify owner protection and ownership transfer.</li>
+<li><strong>Creative teams:</strong> create/edit a team, assign manager/editor/reviewer roles, publish a template, make a working copy, archive/restore the team, and remove a member. Removed accounts must lose linked access while personal files and independent teams remain intact.</li>
+<li><strong>Rendering:</strong> start the unified worker and complete real image/video cleanup, branding, comparison and download. Confirm cleanup/branding/supervisor indicators reflect the host. Test an unavailable worker and recovery.</li>
+<li><strong>Email and account security:</strong> confirm verification, password reset, invitation and notification delivery using the configured sender. Exercise MFA and session revocation.</li>
+<li><strong>Billing:</strong> use the selected provider’s sandbox credentials for checkout, webhook reconciliation, seats, cancellation and invoices; or validate deliberate owner-granted complimentary access. No actual merchant transaction was performed in this review.</li>
+<li><strong>Optional features:</strong> validate installed caption models, custom fonts/SVG assets, and any cloud integration you intend to enable.</li>
+<li><strong>Backup recovery:</strong> restore a backup into an isolated copy and verify accounts, private keys, sources, outputs and permissions before relying on production recovery.</li>
+<li><strong>Browser layout:</strong> inspect desktop and mobile widths in the real browser, including the sidebar, forms, modals, tables, upload handoff, keyboard focus and long names.</li>
+</ol>
+<h2>Supplied test harnesses</h2>
+<ul>
+<li><code>tests/workspaces.php</code> contains the new PHP/MySQL domain acceptance cases. It requires explicit <code>WORKSPACE_TEST_ALLOW=1</code> and an isolated database named <code>revupix_workspace_test_&lt;8 hexadecimal characters&gt;</code>. It has not been executed here.</li>
+<li><code>tests/workspaces-ui.cjs</code> provides real-browser fixture testing and a local visual fixture server. It has not been successfully executed with Chromium here.</li>
+<li>Historical PHP suites often require <code>watermark_remover_v2_dev</code> and <code>http://127.0.0.1:8097/</code>. Some reset records, restore backups, or depend on previous test fixtures. Use a disposable development database, never your current production database.</li>
+</ul>
+<p>The separate <code>FEATURE_AUDIT.md</code> inventories the 31 planned capabilities and distinguishes code implementation from external configuration.</p>
+</section></main></div><footer>Revupix · Complete workspace update · 20261202.1<br>Source review and local checks are distinguished from live hosting acceptance throughout this guide.</footer></body></html>

@@ -1,0 +1,22 @@
+[Unit]
+Description=Watermark Remover processing worker
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/watermark-remover
+ExecStart=/usr/bin/php /srv/watermark-remover/worker/suite.php --loop
+Restart=always
+RestartSec=15
+UMask=0007
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/watermark-remover/storage /srv/watermark-remover/config /srv/watermark-remover/modules/brand/storage /srv/watermark-remover/modules/brand/config
+# Add ReadOnlyPaths for approved import roots if they are outside this installation.
+
+[Install]
+WantedBy=multi-user.target

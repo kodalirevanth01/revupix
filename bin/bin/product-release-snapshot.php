@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);if(PHP_SAPI!=='cli')exit;
+$root='C:/laragon/www/watermark-remover';$c=require $root.'/config/local.php';$pdo=new PDO($c['dsn'],$c['db_user'],$c['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);$pdo->exec("SET time_zone='+00:00'");
+foreach(["SELECT COUNT(*) FROM media WHERE status IN ('uploading','queued','processing')","SELECT COUNT(*) FROM brand_jobs WHERE status IN ('queued','processing')","SELECT COUNT(*) FROM brand_studio_tasks WHERE status IN ('queued','processing')"]as $q)if((int)$pdo->query($q)->fetchColumn())throw new RuntimeException('Finish active work before the code release.');
+function canonical_dates(array $rows):array{foreach($rows as &$row)foreach($row as &$value)if(is_string($value)&&preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.000000$/D',$value))$value=substr($value,0,-7);return $rows;}
+$snapshot=['tables'=>[],'files'=>[]];
+$queries=['users'=>'SELECT id,name,email,password,role,active,mfa_secret,session_version FROM users ORDER BY id','media'=>'SELECT id,batch_id,token,name,status FROM media ORDER BY id','batches'=>'SELECT id,user_id,name FROM batches ORDER BY id'];
+foreach(['suite_accounts','brand_assets','brand_projects','brand_presets','brand_brand_kits','brand_project_revisions','brand_jobs']as $table)$queries[$table]='SELECT * FROM `'.$table.'` ORDER BY 1';
+foreach($queries as $table=>$q){$rows=canonical_dates($pdo->query($q)->fetchAll());$snapshot['tables'][$table]=['count'=>count($rows),'hash'=>hash('sha256',json_encode($rows,JSON_THROW_ON_ERROR))];}
+foreach(['storage/uploads','storage/outputs','storage/thumbs','storage/previews','modules/brand/storage/uploads','modules/brand/storage/exports','config/local.php','config/app.key','modules/brand/config/auth.key']as $rel){$path=$root.'/'.$rel;$files=is_dir($path)?new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path,FilesystemIterator::SKIP_DOTS)):[$path];foreach($files as $file){$file=(string)$file;if(is_file($file)&&!str_ends_with($file,'.lock'))$snapshot['files'][str_replace('\\','/',substr($file,strlen($root)+1))]=hash_file('sha256',$file);}}
+ksort($snapshot['files']);$out=dirname(__DIR__).'/storage/tmp/v71-preservation.json';
+if(in_array('--verify',$argv,true)){if($snapshot!==json_decode(file_get_contents($out),true))throw new RuntimeException('Account/project/media preservation mismatch.');echo 'PASS Existing accounts, projects, records, keys and '.count($snapshot['files'])." files are unchanged.\n";}
+else{file_put_contents($out,json_encode($snapshot,JSON_THROW_ON_ERROR));echo 'Captured '.count($snapshot['tables']).' table hashes and '.count($snapshot['files'])." file hashes; no active work.\n";}

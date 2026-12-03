@@ -1,0 +1,249 @@
+/* Shared chrome for the creator studio, embedded editors and client reviews.
+   The public brand theme supplies contrast-tested foregrounds for each background. */
+:is(.studio-page,.brand-workspace,.studio-review) {
+  --bg:var(--brand-background); --paper:var(--brand-surface); --ink:var(--brand-on-surface);
+  --rx-fg:var(--brand-on-surface); --rx-page-text:var(--brand-on-background);
+  --muted:color-mix(in srgb,var(--rx-fg) 76%,var(--paper));
+  --line:color-mix(in srgb,var(--rx-fg) 21%,var(--paper));
+  --light:color-mix(in srgb,var(--brand-primary) 11%,var(--paper));
+  --rx-raised:color-mix(in srgb,var(--rx-fg) 4%,var(--paper));
+  --rx-hover:color-mix(in srgb,var(--brand-primary) 17%,var(--paper));
+  --rx-link:color-mix(in srgb,var(--rx-fg) 68%,var(--brand-secondary));
+  --rx-focus:color-mix(in srgb,var(--rx-fg) 55%,var(--brand-primary));
+  --rx-warm:color-mix(in srgb,var(--rx-fg) 60%,var(--brand-accent));
+  --rx-risk:color-mix(in srgb,var(--rx-fg) 43%,#e44352);
+  --plum:var(--rx-link); --clay:var(--rx-warm); --green:var(--rx-link);
+  --purple:var(--rx-link); --purple-soft:var(--light); --dark:var(--brand-on-surface);
+  --studio-text:var(--brand-font-body); --studio-script:var(--brand-font-accent);
+  color:var(--rx-page-text); background:var(--bg); font-family:var(--brand-font-body);
+}
+:is(.studio-page,.brand-workspace,.studio-review) :is(button,input,select,textarea,.shell) { font-family:var(--brand-font-body) }
+:is(.studio-page,.brand-workspace,.studio-review) :is(h1,h2,h3,h4) { font-family:var(--brand-font-heading) }
+:is(.studio-page,.brand-workspace,.studio-review) .signature { font-family:var(--brand-font-accent) }
+:is(.studio-page,.brand-workspace,.studio-review) :is(a,button,input,textarea,select,summary):focus-visible {
+  outline:3px solid var(--rx-focus); outline-offset:3px
+}
+.studio-page .studio-shell, .studio-page .studio-content { background:var(--bg); color:var(--rx-page-text) }
+.studio-page .studio-shell .studio-rail {
+  --rail-fg:var(--brand-on-background); --rail-muted:color-mix(in srgb,var(--rail-fg) 72%,var(--bg));
+  color:var(--rail-fg); border-right:1px solid var(--line); gap:27px;
+  background:linear-gradient(158deg,color-mix(in srgb,var(--brand-primary) 13%,var(--bg)),var(--bg) 42%,var(--bg) 80%,color-mix(in srgb,var(--brand-secondary) 5%,var(--bg)));
+}
+.studio-page .rail-mast { padding:0 11px }
+.studio-page .product-lockup,.studio-review .product-lockup {
+  display:inline-flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:4px;
+  width:max-content; max-width:100%; font-family:var(--brand-font-body); text-decoration:none
+}
+.studio-page img.product-logo,.studio-review img.product-logo {
+  display:block; width:136px; height:37px; max-width:100%; object-fit:contain; object-position:left center;
+  border-radius:0; padding:0; background:transparent; box-shadow:none
+}
+/* The kit's lettering is white. Give the supplied mark its original dark ground
+   even when an editor changes to a light palette. Uploaded marks keep transparency. */
+:is(.studio-page,.studio-review) img.product-logo[src$="/revupix/wordmark.png"] {
+  background:#0c0815; padding:4px 7px; border-radius:5px
+}
+.studio-page .product-lockup small,.studio-review .product-lockup small {
+  color:inherit; opacity:.86; font:550 .69rem/1.25 var(--brand-font-body); letter-spacing:.025em
+}
+.studio-page .studio-wordmark { color:var(--rail-fg) }
+.studio-page .studio-wordmark .product-lockup { letter-spacing:normal }
+.studio-page .rail-group > p,.studio-page .profile-link small { color:var(--rail-muted) }
+.studio-page .studio-rail .nav-item,.studio-page .studio-rail .nav-item .ui-icon { color:var(--rail-muted) }
+.studio-page .studio-rail .nav-item:hover { background:color-mix(in srgb,var(--rail-fg) 8%,var(--bg)); color:var(--rail-fg) }
+.studio-page .studio-rail .nav-item.active,.studio-page .studio-rail .nav-item.active:hover {
+  color:var(--brand-on-primary); background:var(--brand-primary); border-color:color-mix(in srgb,var(--brand-primary),var(--rail-fg) 22%);
+  box-shadow:inset 0 1px #ffffff30,0 3px 11px color-mix(in srgb,var(--brand-primary) 20%,transparent)
+}
+.studio-page .studio-rail .nav-item.active .ui-icon { color:inherit }
+.studio-page .profile-link,.studio-page .studio-rail :is(.icon-only,.rail-close) { color:var(--rail-fg) }
+.studio-page .profile-initial,.studio-page .desk-initial { background:var(--brand-secondary); color:var(--brand-on-secondary) }
+.studio-page .studio-bar { background:var(--paper); color:var(--rx-fg); border-color:var(--line) }
+.studio-page .bar-brand,.studio-page .path-divider,.studio-page .studio-bar .worker { color:var(--muted) }
+.studio-page :is(.icon-only,.inbox-button):hover { color:var(--rx-fg); background:var(--rx-hover) }
+.studio-page .mobile-product-link { display:none }
+.studio-page .studio-bar .usage-menu summary,.studio-page .project-index .section-head h2 small {
+  color:var(--rx-link); background:var(--light); border-color:var(--line)
+}
+.studio-page .studio-bar .usage-summary { color:var(--rx-fg); background:var(--paper); border-color:var(--line) }
+.studio-page .studio-bar .inbox-count:not([hidden]) { background:var(--brand-accent); color:var(--brand-on-accent); border-color:var(--paper) }
+.studio-page .desk-view {
+  --dv-ink:var(--rx-fg); --dv-muted:var(--muted); --dv-line:var(--line);
+  --dv-paper:var(--paper); --dv-plum:var(--rx-link); --dv-clay:var(--rx-warm)
+}
+.studio-page .studio-content > main > :is(.page-heading,.section-head),
+.studio-page .studio-content > main > .page-heading h1,.studio-page .project-index .section-head h2 {
+  color:var(--rx-page-text)
+}
+.studio-page .studio-content > main > .page-heading p { color:color-mix(in srgb,var(--rx-page-text) 77%,var(--bg)) }
+.studio-page .studio-content :is(.panel,.stat,.plan-card,.result-card,.file-card,.batch-card,.download-card,.quota-card,
+  .desk-panel,.desk-profile,.desk-plan,.desk-empty,.tool-card,.edit-form,.support-message,.notification,.compare-pane,
+  .video-care,.health-report,.process-footer,.review-toolbar,.stepper,.usage-summary,.diagnostics,details),
+.studio-page :is(#dialog,#cleaned-player),.studio-review :is(main,.panel),.brand-workspace dialog {
+  color:var(--rx-fg); background:var(--paper); border-color:var(--line)
+}
+.studio-page .studio-content :is(.panel,.stepper,.desk-profile,.desk-panel,.file-card,.process-footer,.plan-card,.tool-card) :is(h1,h2,h3,h4),
+.studio-page .studio-content .desk-plan :is(h2,h3),.studio-page :is(#dialog,#cleaned-player) :is(h2,h3) { color:var(--rx-fg) }
+.studio-page :is(.note,.subtle,.desk-meta,.bar-path .path-divider),.studio-page .studio-content .note,
+.studio-page .studio-project p,.studio-page .studio-content :is(.drop-help,.dropzone small,.desk-intake>p,.tool-card p) { color:var(--muted) }
+.studio-page :is(.desk-check input,.option-row input),.brand-workspace input { accent-color:var(--brand-primary) }
+:is(.studio-page,.brand-workspace,.studio-review) :is(button,.button) { border-color:var(--line) }
+.studio-page :is(.studio-content,#dialog,#cleaned-player) :is(button,.button):not(.quiet,.danger,.primary,.result-preview-trigger,.file-card,.auth-brand-link),
+.brand-workspace :is(button,.button):not(.primary,.dark,.danger,.icon-btn),.studio-review :is(button,.button) {
+  background-color:var(--rx-raised); color:var(--rx-fg)
+}
+.studio-page :is(.studio-content,#dialog,#cleaned-player) :is(button,.button):not(.quiet,.danger,.primary,.result-preview-trigger):hover:not(:disabled),
+.brand-workspace :is(button,.button):not(.primary,.dark,.danger):hover:not(:disabled),.studio-review button:hover:not(:disabled) { background-color:var(--rx-hover) }
+.studio-page .studio-content :is(button.primary,.button.primary),.studio-page #dialog .primary,.studio-page #cleaned-player .primary,
+.studio-page .auth-form-wrap .auth-form .primary,.brand-workspace :is(button.primary,.button.primary,button.dark),
+.studio-review :is(button.primary,button[type=submit]) {
+  color:var(--brand-on-primary); border-color:var(--brand-primary); background:var(--brand-primary); box-shadow:inset 0 1px #ffffff29
+}
+.studio-page .studio-content :is(button.primary,.button.primary):hover:not(:disabled),
+.brand-workspace :is(button.primary,.button.primary,button.dark):hover:not(:disabled),.studio-page .auth-form-wrap .primary:hover:not(:disabled) {
+  color:var(--brand-on-primary); background:color-mix(in srgb,var(--brand-on-primary) 6%,var(--brand-primary))
+}
+.studio-page :is(.studio-content,#dialog,#cleaned-player) :is(.quiet,.back-button),.brand-workspace .studio-back button { color:var(--rx-link); background:transparent }
+.studio-page :is(.studio-content,#dialog) .danger,.studio-page .desk-view .desk-more .danger,.brand-workspace .danger { color:var(--rx-risk); background:transparent }
+:is(.studio-page,.brand-workspace,.studio-review) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea),
+.studio-page .studio-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea),
+.studio-page .auth-form-wrap .auth-form input {
+  border-color:var(--line); background-color:var(--rx-raised); color:var(--rx-fg)
+}
+:is(.studio-page,.brand-workspace,.studio-review) :is(input,textarea)::placeholder { color:var(--muted); opacity:.9 }
+:is(.studio-page,.brand-workspace,.studio-review) option { background:var(--paper); color:var(--rx-fg) }
+.studio-page .studio-content .desk-tabs,.studio-page .studio-content .admin-tabs { background:var(--rx-raised) }
+.studio-page .desk-tabs a,.studio-page .desk-view .desk-plan li,.studio-page .desk-view .desk-table-link { color:var(--rx-fg) }
+.studio-page .desk-tabs a:hover,.studio-page .desk-tabs a[aria-current="page"] { background:var(--rx-hover); color:var(--rx-fg) }
+.studio-page .studio-content .desk-view :is(.desk-empty,.desk-disclosure,.desk-more>div,.desk-more summary),
+.studio-page .admin-desk :is(.admin-empty,.admin-fold),.studio-page .studio-content .desk-side,
+.studio-page .desk-view .desk-table th,.studio-page .desk-view .desk-table td { background:var(--paper); border-color:var(--line) }
+.studio-page .desk-view .desk-more a:hover,.studio-page .desk-view .desk-more button:hover { background:var(--rx-hover) }
+.studio-page .desk-view :is(.desk-pill,.desk-count),.studio-page .studio-content .desk-project-tag {
+  background:var(--light); color:var(--rx-link); border-color:var(--line)
+}
+.studio-page .desk-membership,.studio-page .desk-flow {
+  background:radial-gradient(ellipse at 95% 120%,color-mix(in srgb,var(--brand-secondary) 24%,transparent),transparent 70%),var(--paper);
+  border-color:var(--line); color:var(--rx-fg)
+}
+.studio-page :is(.desk-flow,.desk-membership) :is(h2,p,small,li),.studio-page .desk-membership dd { color:var(--rx-fg) }
+.studio-page .desk-membership dt,.studio-page .desk-membership-name span,.studio-page .desk-flow > div > span { color:var(--rx-warm) }
+.studio-page .desk-view .desk-at-limit,.studio-page .studio-content :is(.retention-warning,.limit-banner,.notice) {
+  color:var(--rx-fg); border-color:color-mix(in srgb,var(--brand-accent) 48%,var(--line));
+  background:color-mix(in srgb,var(--brand-accent) 10%,var(--paper))
+}
+.studio-page .studio-content .workspace-desk,.studio-page .studio-content .desk-shortcuts a {
+  border-color:var(--line); background:var(--paper); color:var(--rx-fg)
+}
+.studio-page .desk-photo { background-image:linear-gradient(0deg,#090614e8,#12062065 57%,transparent),
+    linear-gradient(130deg,color-mix(in srgb,var(--brand-primary) 26%,transparent),transparent 65%),var(--brand-workspace-photo,url("field-study.webp")) }
+.studio-page .desk-caption .desk-kicker,.studio-page .desk-caption h1 i {
+  color:color-mix(in srgb,white 48%,var(--brand-accent))
+}
+.studio-page .studio-content .dropzone { background:var(--light); border-color:var(--rx-focus); color:var(--rx-fg) }
+.studio-page .studio-content .dropzone:hover,.studio-page .studio-content .dropzone.dragging { background:var(--rx-hover); border-color:var(--rx-link) }
+.studio-page .studio-content .upload-symbol { background:var(--brand-primary); color:var(--brand-on-primary) }
+.studio-page .studio-content .desk-shortcuts a:hover { background:var(--rx-raised); border-color:var(--rx-focus) }
+.studio-page .desk-shortcuts a .shortcut-icon,.studio-page .studio-project .project-glyph { background:var(--light); color:var(--rx-link) }
+.studio-page .desk-shortcuts a:nth-child(2) .shortcut-icon { color:var(--rx-warm); background:color-mix(in srgb,var(--brand-accent) 13%,var(--paper)) }
+.studio-page .studio-content .studio-project,.studio-page .studio-content .tool-card { background:var(--paper); border-color:var(--line) }
+.studio-page .project-foot,.studio-page .desk-plan footer,.studio-page .desk-divider { border-color:var(--line) }
+.studio-page .studio-shell :is(.tool-filters button[aria-pressed="true"],.area-chip.active,.stepper button.active),
+.brand-workspace .brand-surface :is(.studio-page-tabs button.active,.studio-workflow button.active) {
+  background:var(--brand-primary); border-color:var(--brand-primary); color:var(--brand-on-primary)
+}
+.studio-page .studio-content :is(.tool-card small,.tool-card span,.eyebrow,.result-scopes a) { color:var(--rx-link) }
+.studio-page .studio-content .file-card.selected,.brand-workspace .brand-surface :is(.batch-mockup.active,.layer-item.selected,.batch-layer-tabs button.active) {
+  background:var(--light); border-color:var(--rx-focus); color:var(--rx-fg)
+}
+.studio-page .studio-content :is(.editor-hint,.code-box,.recovery-codes,.project-labels span,.empty,.suite-brand-result,.queue-banner,.support-message.staff) {
+  background:var(--light); border-color:var(--line); color:var(--rx-fg)
+}
+.studio-page .auth-layout,.studio-page .auth-form-wrap { background:var(--bg); color:var(--rx-page-text) }
+.studio-page .auth-layout .auth-brand { background-image:linear-gradient(180deg,#10071ecd,#0c081532 34%,#0c0815ed),
+    linear-gradient(110deg,color-mix(in srgb,var(--brand-primary) 32%,transparent),transparent 68%),var(--brand-workspace-photo,url("field-study.webp")) }
+.studio-page .auth-layout .auth-brand-link { color:white; text-decoration:none; align-self:flex-start }
+.studio-page .auth-layout .auth-brand .product-logo,.studio-page .token-brand .product-logo { width:clamp(125px,13vw,188px); height:46px }
+.studio-page .auth-layout .auth-brand .signature { color:color-mix(in srgb,white 48%,var(--brand-accent)) }
+.studio-page .auth-form-wrap .auth-form,.studio-page .auth-form-wrap .auth-form h2 { color:var(--rx-page-text) }
+.studio-page .auth-form-wrap .auth-form :is(.eyebrow,a) { color:color-mix(in srgb,var(--rx-page-text) 67%,var(--brand-secondary)) }
+.studio-page .auth-form-wrap .auth-form>p { color:color-mix(in srgb,var(--rx-page-text) 76%,var(--bg)) }
+.studio-page .auth-form .setup-proof {
+  margin:1.25rem 0; padding:1rem; border:1px solid var(--line); border-radius:.8rem;
+  background:var(--paper); color:var(--rx-fg);
+}
+.studio-page .setup-proof h3 {font-size:1.02rem; margin:0 0 .45rem}
+.studio-page .setup-proof p {font-size:.9rem; line-height:1.45; margin:.4rem 0}
+.studio-page .setup-proof .proof-filename {display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; margin:.75rem 0}
+.studio-page .proof-filename code {min-width:0; overflow-wrap:anywhere; user-select:all}
+.studio-page .proof-filename button {padding:.35rem .65rem; font-size:.85rem}
+.studio-page .proof-expiry button {
+  background:transparent; color:var(--rx-link); border:0; padding:0; font:inherit; text-decoration:underline; box-shadow:none;
+}
+.studio-page .proof-feedback:empty {display:none}
+.studio-page .token-brand { display:inline-flex; color:var(--rx-page-text); text-decoration:none }
+.studio-page #dialog,.studio-page #cleaned-player { background:var(--paper); color:var(--rx-fg) }
+.studio-page #dialog::backdrop,.studio-page #cleaned-player::backdrop,.brand-workspace dialog::backdrop { background:#080510b8 }
+.studio-page :is(.form-error,#auth-error,#dialog-error):not(:empty) { color:var(--rx-risk) }
+
+.brand-workspace .brand-surface.studio-simple {
+  --studio-green:var(--rx-link); --studio-soft:var(--light);
+  background:var(--bg); color:var(--rx-page-text)
+}
+.brand-workspace .brand-surface :is(.studio-page-tabs,.studio-workflow,.panel,.mode-card,.settings-card,.project-card,.premium-card,.v3-card,
+      .editor-bar,.editor-left,.editor-right,.premium-item,.kb-tools,.kb-layout nav,details) {
+  background:var(--paper); border-color:var(--line); color:var(--rx-fg)
+}
+.brand-workspace .brand-surface :is(.studio-page-tabs button,.studio-workflow button,.tab) { color:var(--rx-fg) }
+.brand-workspace .brand-surface .studio-workflow button.active span { color:var(--brand-on-primary); background:transparent }
+.brand-workspace .brand-surface .page-heading h1 { color:var(--rx-page-text) }
+.brand-workspace .brand-surface .studio-step-heading:has([data-action="batch-upload-videos"]) {
+  background-image:linear-gradient(95deg,#12091eee 5%,#190c21bc 48%,transparent 88%),url("studio-landscape.png")
+}
+.brand-workspace .brand-surface .empty,.brand-workspace .brand-surface .kb-layout nav .active { background:var(--light); color:var(--rx-fg) }
+.studio-review .review-mast,.studio-review .connection-panel { margin:clamp(18px,4vw,44px) auto; width:min(1080px,92%) }
+.studio-review .review-mast .product-lockup,.studio-review .connection-panel .product-lockup { color:var(--rx-page-text) }
+.studio-review #client-review,.studio-review .connection-panel { padding:clamp(16px,3vw,38px); border:1px solid var(--line); border-radius:16px }
+.studio-review .connection-panel { max-width:660px }
+.studio-review .connection-panel a:not(.product-lockup) { color:var(--rx-link) }
+.studio-review #client-review .eyebrow,.studio-review #client-review header p { color:var(--muted) }
+@media(max-width:780px) {
+  .studio-page .studio-bar .bar-brand,.studio-page .studio-bar .path-divider { display:none }
+  .studio-page .studio-bar .mobile-product-link { display:flex; color:var(--rx-fg); text-decoration:none }
+  .studio-page .studio-bar .mobile-product-link .product-logo { width:73px; height:21px }
+  .studio-page .studio-bar .mobile-product-link .product-lockup { gap:1px }
+  .studio-page .studio-bar .mobile-product-link small { font-size:.57rem }
+  .studio-page .studio-bar .bar-path { gap:7px }
+  .studio-page .studio-rail .rail-close { color:var(--rail-fg) }
+}
+@media(max-width:530px) {
+  .studio-page #page-label { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%) }
+  .studio-page .auth-layout .auth-brand .product-logo { width:118px; height:30px }
+}
+.studio-page .studio-wordmark .product-logo { border:0 }
+.studio-page .studio-rail nav { flex:0 1 auto; align-content:start; min-height:0; overflow-y:auto; scrollbar-width:thin }
+.studio-page .studio-rail .rail-group { align-content:start; grid-auto-rows:max-content }
+.studio-page .batch-activity {
+  background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--brand-secondary) 14%,transparent),transparent 57%),var(--paper);
+  border-color:var(--line); color:var(--rx-fg)
+}
+.studio-page .studio-shell .batch-activity :is(h2,h3,dd) { color:var(--rx-fg) }
+.studio-page .batch-activity :is(dt,.activity-history p,.activity-column) { color:var(--muted) }
+.studio-page .batch-activity :is(.activity-stat,.activity-history) { border-color:var(--line) }
+.studio-page .batch-activity .activity-stat:nth-child(2) dd { color:var(--rx-warm) }
+.studio-page .batch-activity .activity-stat:nth-child(3) dd { color:var(--rx-link) }
+.studio-page .batch-activity .bar-track i { background:linear-gradient(var(--brand-secondary),var(--brand-primary)) }
+.studio-page .batch-activity .activity-column:is(:hover,:focus-visible) i { background:var(--brand-accent) }
+@media(max-width:780px) {
+  .studio-page .studio-bar .mobile-product-link .product-logo { width:85px; height:23px }
+  .studio-page .studio-bar .mobile-product-link small { font-size:.64rem }
+}
+.brand-workspace .brand-surface .studio-saved-work { border:1px solid var(--line); padding:0 .9rem }
+.brand-workspace .brand-surface .studio-saved-work summary { padding:.7rem 0; color:var(--rx-fg) }
+.brand-workspace .brand-surface .studio-workflow button:not(.active) span {
+  background:var(--light); color:var(--rx-fg); border:1px solid var(--line)
+}
+.brand-workspace .brand-surface .studio-step-footer > span { color:color-mix(in srgb,var(--rx-page-text) 77%,var(--bg)) }
+.brand-workspace .brand-surface :is(.premium-form label,.field label,.studio-tool-card,.settings-card h3,details summary) { color:var(--rx-fg) }
+.brand-workspace .brand-surface :is(.muted,.hint,.helper,.studio-clip-info,.studio-results-note,.premium-item p,.studio-tool-card small,.studio-shortcuts small) { color:var(--muted) }
+.brand-workspace .brand-surface :is(.premium-tabs,.premium-hero,.studio-shortcuts a,.studio-tool-card,.studio-help-strip,.storage-overview) { background:var(--paper); color:var(--rx-fg); border-color:var(--line) }

@@ -1,0 +1,500 @@
+{
+  "checked_at_utc": "2026-12-02T19:04:28.503780+00:00",
+  "working_directory": "application root",
+  "summary": {
+    "node_suite": {
+      "passed": 15,
+      "failed": 0
+    },
+    "javascript_syntax": {
+      "passed": 27,
+      "failed": 0
+    },
+    "sql_source_parity": {
+      "passed": 1,
+      "failed": 0
+    },
+    "python_compile": {
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "python_files_compiled": 2,
+  "verification_boundary": "Source/Node VM and syntax checks only. PHP, PHP lint, MySQL/MariaDB integration, real browser rendering, real provider/cloud/email/payment execution were not performed. No production site or database changed.",
+  "results": [
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/public-demo.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS preview scene timing, pause/resume/replay, background and modal suspension, manual comparison and reduced motion.",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/workspace-views.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS plan enquiries and checkout eligibility, account security, team roles, inbox, support and workflow states",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/workspace-sample.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS samples are opt-in, authenticated, valid packaged media and use the regular upload path; cancellation suppresses upload.",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/brand-studio-entry.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS direct and website studio entries share cache versions, escaped saved identity and editable welcome text.",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/workspace-brand.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS shared branding routes, project links, draft saves, active-upload guard and motion on navigation only.",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/clean-retry-ui.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS one batch action at zero remaining allowance ignores file selection and repeated clicks\nPASS queued-for-later files show a reset time without requiring another click\nPASS cancel waiting files sends only the deferred IDs\nPASS compare is read-only, while deliberate advanced edits can still be rendered\nPASS selecting multiple files on Home creates their batch and starts upload without a name or settings dialog",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/result-preview.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS cleaned video playback, image viewing, poll continuity, navigation, download links and close",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/suite-routes.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS 10 sign-in return routes, legacy fragments, account forwarding and unsafe destination guards.",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/route-integrity.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS 31 catalogue destinations, 39 browser assets, and five canonical endpoint redirects (static redirect contract; PHP execution requires the host).",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/workspaces-ui-vm.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS 33 workspace frontend contract checks (VM/HTTP-independent; no PHP or visual browser execution).",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/operations-ui.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS operations/support/admin/tools UI contracts: shared engine state, real counts, unavailable disk, paused queue, empty states, escaped requests, filters, launch setup and role-filtered catalogue.",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/saas-ui-vm.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS 62 SaaS frontend contract checks (VM doubles; no PHP or visual browser execution).",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/cloud-storage-source.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS 40 cloud storage source contracts (PHP execution and real providers remain untested).",
+      "stderr": ""
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/update-sql.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS 38 incremental SQL source/safety contracts. MySQL/MariaDB execution remains untested.",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "extension/background.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "extension/uploader.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/admin.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/app.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/brand-editor.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/brand-workspace.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/experience.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/pages.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/saas-console.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/saas-themes.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/site.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/studio.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/suite-brand.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/suite-demo.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/suite.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/v8.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/workspace-sample.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/assets/workspaces.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/app.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/batch-studio.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/client-review.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/google-drive.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/knowledge-base.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/premium.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/simple-studio.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/studio-v2.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "javascript_syntax",
+      "command": [
+        "node",
+        "--check",
+        "public/brand/assets/studio-v3.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "category": "sql_source_parity",
+      "command": [
+        "python3",
+        "bin/build-update-sql.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS incremental SQL matches canonical sources: 32 added columns, 5 added indexes, 3 new tables, 83 final columns, 15 final indexes. MySQL execution remains required.",
+      "stderr": ""
+    },
+    {
+      "category": "python_compile",
+      "command": [
+        "python3",
+        "-m",
+        "py_compile",
+        "bin/build-update-sql.py",
+        "bin/build-release.py"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "environment": {
+        "PYTHONPYCACHEPREFIX": "temporary build directory"
+      }
+    },
+    {
+      "category": "node_suite",
+      "command": [
+        "node",
+        "tests/schema-indexes-source.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS 31 schema-index source contracts (no PHP/MySQL execution).",
+      "stderr": ""
+    }
+  ]
+}

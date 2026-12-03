@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+function premium_endpoint(string $url,bool $private=false):array {
+    $parts=parse_url($url);if(!$parts||empty($parts['host'])||isset($parts['user'])||isset($parts['pass'])||isset($parts['fragment'])||!in_array($parts['scheme']??'',['http','https'],true))fail('Enter a valid service URL without embedded credentials.');
+    $host=trim($parts['host'],'[]');$addresses=filter_var($host,FILTER_VALIDATE_IP)?[$host]:array_merge(gethostbynamel($host)?:[],array_column(dns_get_record($host,DNS_AAAA)?:[],'ipv6'));
+    if(!$addresses)fail('Service hostname could not be resolved.');
+    foreach($addresses as $ip)if(!$private&&!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE))fail('Private network endpoints require an administrator-approved self-hosted connector.');
+    if(!$private&&$parts['scheme']!=='https')fail('External services require HTTPS.');return ['host'=>$host,'port'=>$parts['port']??($parts['scheme']==='https'?443:80),'ip'=>$addresses[0]];
+}
+function premium_curl(array $d,string $url):CurlHandle {
+    $host=premium_endpoint($url,!empty($d['allow_private']));$ip=str_contains($host['ip'],':')?'['.$host['ip'].']':$host['ip'];$c=curl_init($url);curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>600,CURLOPT_PROTOCOLS=>CURLPROTO_HTTP|CURLPROTO_HTTPS,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_RESOLVE=>[$host['host'].':'.$host['port'].':'.$ip],CURLOPT_PROXY=>'']);
+    if(!empty($d['credential'])){$secret=json_decode(secret_decrypt($d['credential']),true);if(($d['provider']??'')==='s3'){curl_setopt($c,CURLOPT_AWS_SIGV4,'aws:amz:'.($d['region']??'us-east-1').':s3');curl_setopt($c,CURLOPT_USERPWD,($secret['username']??'').':'.($secret['password']??''));}elseif(($d['provider']??'')==='webdav')curl_setopt($c,CURLOPT_USERPWD,($secret['username']??'').':'.($secret['password']??''));}
+    return $c;
+}
+function premium_connector(int $id,int $uid,string $kind='connector'):array {
+    if(!premium_preferences($uid)['external_enabled'])fail('External services are disabled in your preferences.',403);$item=premium_own($id,$uid,$kind);if(empty($item['definition']['enabled']))fail('Enable this integration before using it.',409);return $item['definition'];
+}
+function premium_object_url(array $d,string $key):string {
+    if(strlen($key)>600||$key===''||str_contains($key,'\\')||str_starts_with($key,'/')||preg_match('~(^|/)\.\.?(/|$)~',$key))fail('Use a relative remote filename without parent paths.');return rtrim($d['url'],'/').'/'.implode('/',array_map('rawurlencode',explode('/',$key)));
+}
+function premium_integration_task(array $task):array {
+    $uid=(int)$task['user_id'];$in=json_decode($task['input'],true);$d=premium_connector((int)$in['connector_id'],$uid);$kind=$task['kind'];
+    if($kind==='translate'){
+        if($d['provider']!=='libretranslate')fail('Choose a LibreTranslate connector.');$source=one("SELECT result FROM studio_tasks WHERE id=? AND user_id=? AND kind='transcribe' AND status='completed'",[$in['task_id'],$uid])??fail('Transcript not found.');$r=json_decode($source['result'],true);$secret=json_decode(secret_decrypt($d['credential']),true);$c=premium_curl($d,$d['url']);
+        $payload=['q'=>array_column($r['cues'],'text'),'source'=>'auto','target'=>$in['target'],'format'=>'text','api_key'=>$secret['password']??''];curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_HTTPHEADER=>['Content-Type: application/json'],CURLOPT_POSTFIELDS=>json_encode($payload)]);$response=curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);curl_close($c);if($status!==200)fail('Translation service returned HTTP '.$status.'.');$texts=json_decode((string)$response,true)['translatedText']??null;if(!is_array($texts)||count($texts)!==count($r['cues']))fail('Translation service returned an unexpected cue count.');foreach($r['cues'] as $i=>&$cue){$cue['text']=clean_name($texts[$i],500);$cue['needs_review']=true;}unset($cue);$r['language']=$in['target'];$r['translation']='External LibreTranslate; review before applying.';return $r;
+    }
+    if(!in_array($d['provider'],['s3','webdav'],true))fail('Choose an S3 or WebDAV connector.');$url=premium_object_url($d,$in['key']);$c=premium_curl($d,$url);
+    if($kind==='cloud_export'){$j=own('jobs',(int)$in['job_id'],$uid);if($j['status']!=='completed')fail('Export is not ready.');$fp=fopen(storage($j['output_path']),'rb');try{curl_setopt_array($c,[CURLOPT_UPLOAD=>true,CURLOPT_INFILE=>$fp,CURLOPT_INFILESIZE=>(int)$j['output_bytes']]);curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);}finally{fclose($fp);curl_close($c);}if($status<200||$status>=300)fail('Cloud upload returned HTTP '.$status.'.');return ['job_id'=>$j['id'],'key'=>$in['key'],'uploaded'=>true];}
+    $rel='tmp/import-'.bin2hex(random_bytes(16)).'.part';$fp=fopen(storage($rel),'wb');$received=0;$limit=(int)cfg('max_resumable_mb',4096)*1048576;
+    try{curl_setopt_array($c,[CURLOPT_WRITEFUNCTION=>function($c,$bytes)use($fp,&$received,$limit,$uid){$received+=strlen($bytes);if($received>$limit)return 0;try{premium_quota($uid,strlen($bytes));}catch(Throwable $e){return 0;}return fwrite($fp,$bytes);}]);$ok=curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);fclose($fp);$fp=null;curl_close($c);if($ok===false||$status!==200)fail('Cloud download failed or exceeded storage limits (HTTP '.$status.').');premium_quota($uid,$received);$mime=(new finfo(FILEINFO_MIME_TYPE))->file(storage($rel));$types=premium_media_types();if(!isset($types[$mime]))fail('Cloud object is not supported media.');$dest='uploads/'.bin2hex(random_bytes(20)).'.'.$types[$mime];if(!rename(storage($rel),storage($dest)))fail('Could not store imported media.');try{$asset=register_asset($dest,basename($in['key']),str_starts_with($mime,'image/')?'image':'video',$uid,$mime);}catch(Throwable $e){@unlink(storage($dest));throw $e;}return ['asset_id'=>$asset['id'],'key'=>$in['key']];}finally{if(is_resource($fp))fclose($fp);@unlink(storage($rel));}
+}
+function premium_webhook_tick():void {
+    foreach(query("SELECT w.*,i.user_id,i.definition FROM webhook_deliveries w JOIN premium_items i ON i.id=w.item_id WHERE w.status='queued' AND w.next_at<=UTC_TIMESTAMP() ORDER BY w.id LIMIT 5")->fetchAll() as $row){$d=json_decode($row['definition'],true);if(empty($d['enabled'])||!premium_preferences((int)$row['user_id'])['external_enabled'])continue;$attempt=(int)$row['attempts']+1;
+        try{$c=premium_curl($d,$d['url']);$stamp=(string)time();$secret=secret_decrypt($d['credential']);$signature=hash_hmac('sha256',$stamp.'.'.$row['payload'],$secret);curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_TIMEOUT=>15,CURLOPT_HTTPHEADER=>['Content-Type: application/json','X-Studio-Timestamp: '.$stamp,'X-Studio-Signature: sha256='.$signature,'X-Studio-Delivery: '.$row['id']],CURLOPT_POSTFIELDS=>$row['payload']]);curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);curl_close($c);if($status<200||$status>=300)throw new RuntimeException('HTTP '.$status);query("UPDATE webhook_deliveries SET status='delivered',attempts=?,error=NULL WHERE id=?",[$attempt,$row['id']]);}
+        catch(Throwable $e){query('UPDATE webhook_deliveries SET attempts=?,status=?,next_at=?,error=? WHERE id=?',[$attempt,$attempt>=5?'failed':'queued',gmdate('Y-m-d H:i:s',time()+min(3600,30*2**$attempt)),mb_substr($e->getMessage(),0,500),$row['id']]);}
+    }
+}
+function premium_watch_path(string $path):string {
+    $real=realpath($path);if(!$real||!is_dir($real))fail('Choose an existing watch folder.');$norm=strtolower(str_replace('\\','/',$real));$app=strtolower(str_replace('\\','/',realpath(ROOT)));
+    if(strlen($norm)<6||$norm===$app||str_starts_with($norm,$app.'/')||str_starts_with($app,$norm.'/')||preg_match('~^[a-z]:/(windows|program files|programdata)(/|$)~',$norm))fail('Choose a dedicated media folder outside application and system directories.');return $real;
+}
+function premium_watch_scan():void {
+    foreach(query("SELECT * FROM premium_items WHERE kind='watch'")->fetchAll() as $item){$d=json_decode($item['definition'],true);if(empty($d['enabled']))continue;$uid=(int)$item['user_id'];$user=one('SELECT active FROM users WHERE id=?',[$uid]);if(!$user||!$user['active'])continue;
+        try{$root=premium_watch_path($d['path']);$workspace=batch_own('batch_workspaces',(int)$d['workspace_id'],$uid);$count=0;
+            foreach(new DirectoryIterator($root) as $entry){if($count>=3)break;if(!$entry->isFile()||$entry->isLink()||!preg_match('/\.(mp4|mov|webm|mkv|avi)$/i',$entry->getFilename())||time()-$entry->getMTime()<30)continue;$path=$entry->getRealPath();if(strtolower(dirname($path))!==strtolower($root))continue;$size=$entry->getSize();if($size<1||$size>(int)cfg('max_resumable_mb',4096)*1048576)continue;$hash=hash_file('sha256',$path);if(one('SELECT status FROM watch_files WHERE watch_id=? AND fingerprint=?',[$item['id'],$hash]))continue;
+                query('INSERT IGNORE INTO watch_files(watch_id,fingerprint,path_hash) VALUES(?,?,?)',[$item['id'],$hash,hash('sha256',$path)]);$count++;
+                try{premium_quota($uid,$size);$rel='uploads/'.bin2hex(random_bytes(20)).'.'.strtolower($entry->getExtension());if(!copy($path,storage($rel)))fail('Watch file could not be copied.');clearstatcache(true,$path);if(filesize($path)!==$size||!hash_equals($hash,hash_file('sha256',storage($rel)))){@unlink(storage($rel));query('DELETE FROM watch_files WHERE watch_id=? AND fingerprint=?',[$item['id'],$hash]);continue;}
+                    $mime=(new finfo(FILEINFO_MIME_TYPE))->file(storage($rel));try{$a=register_asset($rel,$entry->getFilename(),'video',$uid,$mime);}catch(Throwable $e){@unlink(storage($rel));throw $e;}$def=json_decode($workspace['definition'],true);$def['asset_ids']=[(int)$a['id']];$def['advanced']['captions']=[];$items=premium_batch_prepare(batch_definition($def,$uid),$uid);db()->beginTransaction();try{$run=premium_queue_prepared($items,$uid,'Watch: '.$entry->getFilename(),(int)$workspace['id']);query("UPDATE watch_files SET status='queued',asset_id=? WHERE watch_id=? AND fingerprint=?",[$a['id'],$item['id'],$hash]);db()->commit();}catch(Throwable $e){db()->rollBack();throw $e;}premium_notify($uid,'Watch folder queued '.$entry->getFilename().' as batch #'.$run);
+                }catch(Throwable $e){query("UPDATE watch_files SET status='failed',error=? WHERE watch_id=? AND fingerprint=?",[mb_substr($e->getMessage(),0,500),$item['id'],$hash]);}
+            }
+        }catch(Throwable $e){error_log('Watch folder '.$item['id'].': '.$e->getMessage());}
+    }
+}

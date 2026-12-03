@@ -1,0 +1,20 @@
+Self-hosted typography assets — acquired 24 November 2026
+
+Archivo variable (upright)
+Official source: https://github.com/google/fonts/tree/main/ofl/archivo
+Original: https://raw.githubusercontent.com/google/fonts/main/ofl/archivo/Archivo%5Bwdth,wght%5D.ttf
+License: https://github.com/google/fonts/blob/main/ofl/archivo/OFL.txt
+Local license: archivo-OFL.txt (SIL Open Font License 1.1)
+Axes: weight 100–900, width 62–125 (normal width 100).
+
+Allura Regular
+Official source: https://github.com/google/fonts/tree/main/ofl/allura
+Original: https://raw.githubusercontent.com/google/fonts/main/ofl/allura/Allura-Regular.ttf
+License: https://github.com/google/fonts/blob/main/ofl/allura/OFL.txt
+Local license: allura-OFL.txt (SIL Open Font License 1.1)
+Static regular weight 400. Use for large, short decorative accents, not controls.
+
+The .ttf files are unchanged upstream downloads. The .woff2 files were generated
+locally with fontTools TTFont, preserving glyph coverage, naming and axes.
+Both licenses must accompany redistribution. Serving these files locally avoids
+an external font request and works with a self-only font Content Security Policy.

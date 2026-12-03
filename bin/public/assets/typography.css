@@ -1,0 +1,33 @@
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: Allura;
+  src: url("fonts/allura-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  --studio-text: Archivo, "Segoe UI", sans-serif;
+  --studio-script: Allura, "Segoe Script", cursive;
+  font-family: var(--studio-text);
+}
+html body, html .shell, body.suite-website, .studio-welcome,
+body button, body input, body textarea, body select { font-family: var(--studio-text); }
+.product-site h1 em, .product-site h2 em, .signature,
+.site-header .brand-second, .site-footer .brand-second {
+  font-family: var(--studio-script);
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.product-site h1 em, .product-site h2 em, .signature { font-size: 1.12em; line-height: .98; }
+.site-header .brand-second, .site-footer .brand-second { font-size: 1.4em; }
+.brand-name small { font-family: var(--studio-script); font-size: 1.15em; text-transform: lowercase; letter-spacing: 0; }
+.upload-issues { padding: 1rem; border: 1px solid #ccae69; border-radius: 12px; margin: 1rem 0; }
+.upload-issues p { margin: .35rem 0; overflow-wrap: anywhere; }

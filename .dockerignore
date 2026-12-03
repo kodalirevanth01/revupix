@@ -1,0 +1,15 @@
+.git
+.env
+secrets
+storage
+config/local.php
+config/app.key
+tests
+**/__pycache__
+*.zip
+!public/downloads/watermark-remover-extension.zip
+
+modules/brand/storage
+modules/brand/tools
+modules/brand/config/auth.key
+modules/brand/config/local.php

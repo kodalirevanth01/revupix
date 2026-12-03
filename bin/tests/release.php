@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../app/release.php';require_once __DIR__.'/../app/operations.php';
+if(PHP_SAPI!=='cli'||sql('SELECT DATABASE()')->fetchColumn()!=='watermark_remover_v2_dev')throw new RuntimeException('Development database required.');
+$f=json_decode(file_get_contents(ROOT.'/storage/tmp/v2-session.json'),true);$base='http://127.0.0.1:8097/';$jar=ROOT.'/storage/tmp/release.cookie';$csrf='';$count=0;
+function check(bool $ok,string $s):void{global $count;if(!$ok)throw new RuntimeException($s);echo 'PASS '.$s."\n";$count++;}
+function request(string $endpoint,string $action,?array $data=null,int $expected=200):array{global $base,$jar,$csrf;$c=curl_init($base.$endpoint.'?action='.$action);curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_COOKIEFILE=>$jar,CURLOPT_COOKIEJAR=>$jar,CURLOPT_TIMEOUT=>35]);if($data!==null)curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($data),CURLOPT_HTTPHEADER=>['Content-Type: application/json','X-CSRF-Token: '.$csrf]]);$raw=curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);unset($c);if($status!==$expected)throw new RuntimeException($action.' returned '.$status.': '.$raw);$r=json_decode($raw,true);if(isset($r['csrf']))$csrf=$r['csrf'];return $r;}
+$private=ROOT.'/config/local.php';$previous=file_get_contents($private);$config=require $private;$config['smtp_ca_file']=realpath(ROOT.'/storage/tmp/smtp-test/ca.pem');if(!$config['smtp_ca_file'])throw new RuntimeException('Start SMTP fixture first.');file_put_contents($private,'<?php return '.var_export($config,true).';');
+$saved=[];foreach(['mail_mode','smtp_host','smtp_port','smtp_from','smtp_user','smtp_password','free_videos','ip_free_videos','business_name','business_address','support_email','refund_policy']as $k)$saved[$k]=setting($k);
+try{
+ foreach(['mail_mode'=>'smtp','smtp_host'=>'localhost','smtp_port'=>18587,'smtp_from'=>'mailer@example.test','smtp_user'=>'fixture','smtp_password'=>protect_secret('fixture-password')]as $k=>$v)put_setting($k,$v);
+ request('api.php','state');request('api.php','login',['email'=>$f['admin_email'],'password'=>$f['password']]);
+ $status=request('product-api.php','admin.release');check($status['checks']['weekly']['ready']===true,'Admin launch readiness checks weekly schema');
+ request('product-api.php','admin.test-email',['confirm_password'=>'incorrect'],403);check(true,'Email diagnostic requires administrator password');
+ $mailLog=ROOT.'/storage/tmp/smtp-test/messages.jsonl';$before=is_file($mailLog)?count(file($mailLog)):0;
+ request('product-api.php','admin.test-email',['confirm_password'=>$f['password']]);$lines=file($mailLog);$message=json_decode(end($lines),true);check(count($lines)===$before+1&&$message['tls']===true,'SMTP test delivered through certificate-verified STARTTLS');check(str_contains($message['recipient'],$f['admin_email']),'Test email goes only to the signed-in administrator');
+ request('product-api.php','admin.test-email',['confirm_password'=>$f['password']],429);check(true,'Test email rate limit enforced');
+ request('product-api.php','admin.settings',['confirm_password'=>$f['password'],'settings'=>['business_name'=>'Test <operator>','business_address'=>'Example address','support_email'=>'support@example.test','refund_policy'=>'Fixture refund policy.']]);
+ $status=request('product-api.php','admin.release');check($status['checks']['business']['ready']===true,'Business readiness follows configured policy fields');
+ $terms=file_get_contents($base.'terms.php');check(str_contains($terms,'Test &lt;operator&gt;')&&str_contains($terms,'Fixture refund policy.'),'Public terms display escaped administrator policy text');
+ request('product-api.php','admin.settings',['confirm_password'=>$f['password'],'settings'=>['public_url'=>'https://user:password@example.test']],400);check(true,'Public URL rejects embedded credentials');
+ request('api.php','logout',[]);request('api.php','state');request('api.php','login',['email'=>$f['member_email'],'password'=>$f['password']]);request('product-api.php','admin.release',null,403);request('product-api.php','admin.test-email',['confirm_password'=>$f['password']],403);check(true,'Creators cannot access deployment diagnostics');
+ $usage=request('product-api.php','usage');check($usage['account']['period']==='week'&&!isset($usage['account']['keys']),'Studio usage endpoint exposes weekly counts safely');
+ // Verify price diagnostics with controlled provider responses, without external purchases.
+ sql("INSERT INTO plans(slug,name,kind,monthly_videos,price_minor,currency,stripe_price,razorpay_plan) VALUES(?,?,'personal',500,49900,'INR','price_diagnostic','plan_diagnostic')",['diagnostic-'.bin2hex(random_bytes(5)),'Diagnostic fixture']);$planId=(int)db()->lastInsertId();
+ try{$fake=fn($p,$method,$path)=>$p==='stripe'?['active'=>true,'unit_amount'=>49900,'currency'=>'inr','recurring'=>['interval'=>'month','interval_count'=>1]]:['period'=>'monthly','interval'=>1,'item'=>['amount'=>49900,'currency'=>'INR']];foreach(['stripe','razorpay']as $provider){$results=check_gateway_plans($provider,$fake);$match=array_values(array_filter($results,fn($v)=>$v['name']==='Diagnostic fixture'));check($match[0]['matches']===true,$provider.' diagnostic validates configured monthly price');}$bad=check_gateway_plans('stripe',fn()=>['active'=>true,'unit_amount'=>1,'currency'=>'inr','recurring'=>['interval'=>'month','interval_count'=>1]]);check(in_array(false,array_column($bad,'matches'),true),'Gateway diagnostic detects a price mismatch');}finally{sql('DELETE FROM plans WHERE id=?',[$planId]);}
+ echo 'ALL '.$count." RELEASE INTEGRATION CHECKS PASSED\n";
+}finally{file_put_contents($private,$previous);foreach($saved as $k=>$v)put_setting($k,$v);}
