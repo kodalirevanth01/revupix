@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-if (PHP_SAPI !== 'cli' && !defined('REVUPIX_INTERNAL_MIGRATIONS')) { http_response_code(404); exit; }
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__.'/../app/product.php';
 require_once __DIR__.'/../app/finish-data-upgrade.php';
 

@@ -10,7 +10,7 @@ $stopping = false;
 $databaseFailures = 0;
 $nextCheck = 0;
 $nextSchedulerLog = 0;
-$engines = ['clean' => ROOT.'/worker/queue.php', 'brand' => ROOT.'/modules/brand/worker/queue.php', 'cloud' => ROOT.'/worker/cloud.php', 'maintenance' => ROOT.'/worker/maintenance.php'];
+$engines = ['clean' => ROOT.'/worker/queue.php', 'brand' => ROOT.'/modules/brand/worker/queue.php'];
 $heartbeat = ROOT.'/storage/suite-heartbeat';
 echo "Watermark Studio unified worker ready.\n";
 

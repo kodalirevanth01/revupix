@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-if (PHP_SAPI !== 'cli' && !defined('REVUPIX_INTERNAL_MIGRATIONS')) { http_response_code(404); exit; }
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__.'/../app/product.php';
 db()->exec("CREATE TABLE IF NOT EXISTS erasure_jobs (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

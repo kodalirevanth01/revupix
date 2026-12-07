@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg python3 
 WORKDIR /srv/watermark-remover
 COPY --chown=www-data:www-data app app
 COPY --chown=www-data:www-data bin bin
-COPY --chown=www-data:www-data config/example.php config/hosting.example.php config/
+COPY --chown=www-data:www-data config/example.php config/hosting.php config/
 COPY --chown=www-data:www-data database database
 COPY --chown=www-data:www-data public public
 COPY --chown=www-data:www-data worker worker

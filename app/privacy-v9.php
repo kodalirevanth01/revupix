@@ -121,17 +121,6 @@ function erase_private_file(string $path):void {
     if (!unlink($path)) throw new RuntimeException('An account file is busy. Erasure will retry.');
 }
 
-/** Account erasure remains pending until every managed private cloud copy is removed. */
-function erasure_cloud_ready(int $uid): void {
-    require_once __DIR__.'/cloud-storage.php';
-    if(!cloud_storage_ready())return;
-    cloud_storage_coordinated(function()use($uid):void{
-        sql("UPDATE cloud_storage_objects SET status='delete_pending',attempts=0,available_at=UTC_TIMESTAMP() WHERE user_id=? AND status NOT IN ('deleted','delete_pending','deleting','delete_failed')",[$uid]);
-    });
-    if((int)sql("SELECT COUNT(*) FROM cloud_storage_objects WHERE user_id=? AND status<>'deleted'",[$uid])->fetchColumn())
-        fail('Private cloud file deletion is pending. Keep the cloud worker running and resolve any failed deletion in the owner storage queue.',409);
-}
-
 function erase_account_records(int $uid,int $brand,int $request):void {
     $user=sql('SELECT email FROM users WHERE id=? FOR UPDATE',[$uid])->fetch();
     if (!$user) throw new RuntimeException('Account disappeared during erasure.');
@@ -145,9 +134,7 @@ function erase_account_records(int $uid,int $brand,int $request):void {
     foreach(['usage_reservations','subscriptions','audit_log'] as $table) sql("DELETE FROM $table WHERE user_id=?",[$uid]);
     sql('DELETE FROM invitations WHERE LOWER(email)=?',[strtolower($user['email'])]);
     sql('DELETE FROM account_requests WHERE user_id=? AND id<>?',[$uid,$request]);
-    sql("UPDATE account_requests SET user_id=NULL,status='completed',reason='Account erased',staff_note='Account, local media and managed private cloud copies erased.',completed_at=UTC_TIMESTAMP() WHERE id=?",[$request]);
-    if((int)setting('cloud_storage_schema_version',0)>=1)sql("DELETE FROM cloud_storage_objects WHERE user_id=? AND status='deleted'",[$uid]);
-    if((int)setting('saas_schema_version',0)>=1)sql("DELETE FROM saas_grants WHERE target_type='user' AND target_id=?",[$uid]);
+    sql("UPDATE account_requests SET user_id=NULL,status='completed',reason='Account erased',staff_note='Account and local media erased.',completed_at=UTC_TIMESTAMP() WHERE id=?",[$request]);
     sql('DELETE FROM users WHERE id=?',[$uid]);
 }
 
@@ -201,7 +188,6 @@ function erasure_tick(?int $onlyRequest=null):void {
                     $manifest['paths']=array_values(array_unique(array_merge($manifest['paths'],$refresh['paths'])));
                     sql("UPDATE erasure_jobs SET status='processing',manifest=?,error=NULL WHERE id=?",[json_encode($manifest,JSON_THROW_ON_ERROR),$job['id']]);
                     record_erasure_generation($manifest['marker']);
-                    erasure_cloud_ready($uid);
                     foreach($manifest['paths'] as $path) erase_private_file($path);
                     db()->beginTransaction();
                     erase_account_records($uid,(int)$manifest['brand_id'],(int)$job['request_id']);

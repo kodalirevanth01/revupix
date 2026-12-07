@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-if (PHP_SAPI !== 'cli' && !defined('REVUPIX_INTERNAL_MIGRATIONS')){http_response_code(404);exit;}
+if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require_once __DIR__.'/../app/bootstrap.php';
 function add_column(string $table,string $name,string $definition):void{
     if(!(int)sql('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',[$table,$name])->fetchColumn())db()->exec("ALTER TABLE `$table` ADD COLUMN `$name` $definition");

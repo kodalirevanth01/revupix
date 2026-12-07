@@ -63,26 +63,46 @@ bindResultPreviews(available);
   }));
 }
 async function renderPresets(){const data=await api('presets');state.presets=data.presets;$('#main').innerHTML=heading('Saved presets','Reuse a watermark position and output settings across batches.')+`<div class="batch-grid">${data.presets.map(p=>{const a=JSON.parse(p.areas_json),o=JSON.parse(p.options_json);return `<article class="batch-card"><span class="folder">▧</span><h3>${esc(p.name)}</h3><p class="note">${a.length} removal area${a.length===1?'':'s'} · ${esc(o.mode)} cleanup · ${esc(o.quality)} quality</p><p class="note">Load this preset in any file’s review editor.</p><button data-remove-preset="${p.id}" class="quiet danger">Delete preset</button></article>`;}).join('')}</div>${!data.presets.length?'<div class="empty"><h3>Save your first preset in the editor</h3><p>Adjust a watermark area, then choose Save as preset.</p><a href="#home" class="button primary">Open studio</a></div>':''}`;$$('[data-remove-preset]').forEach(b=>b.onclick=()=>modal('Delete preset?','<p>Files already using these settings will keep them.</p>','Delete',async()=>{await api('preset.delete',{id:Number(b.dataset.removePreset)});await renderPresets();}));}
-async function renderTeam() { return renderWorkspaceTeam(); }
-
+async function renderTeam() {
+  const data = await api('organization');
+  const org = data.organization;
+  const owner = org && Number(org.owner_id) === Number(state.user.id);
+  let team;
+  if (org) {
+    const members = data.members.map(user => {
+      const isOwner = Number(user.id) === Number(org.owner_id);
+      return `<tr><td><strong>${esc(user.name)}</strong><small>${esc(user.email)}</small></td><td>${isOwner ? 'Owner' : 'Member'}${user.active ? '' : ' · Disabled'}</td><td>${owner && !isOwner ? `<button class="quiet danger" data-member="${Number(user.id)}">Remove</button>` : ''}</td></tr>`;
+    }).join('');
+    const invitations = owner && data.invitations.length ? `<details class="desk-disclosure"><summary>Invitation history</summary>${data.invitations.map(item => `<p>${esc(item.email)} · ${item.used_at ? 'Accepted' : 'Expires ' + niceDate(item.expires_at)}</p>`).join('')}</details>` : '';
+    team = viewPanel(org.name, `<p>${number(data.members.length)} of ${number(org.seat_limit)} seats in use</p>${viewTable(['Member', 'Role', ''], members)}${invitations}<div class="desk-links">${owner ? '<a href="#billing">Manage team plan</a><a href="#privacy">Transfer ownership</a>' : '<button id="leave-team" class="quiet danger">Leave organization</button>'}</div>`, owner ? '<button class="primary" id="invite-member">Invite member</button>' : '');
+  } else {
+    team = `<section class="desk-panel"><div class="desk-section"><h2>Create an organization</h2></div><p>Give your team a name to start inviting members. A team plan provides a shared video allowance.</p>
+    <form id="create-team" class="desk-team-form">${field('Organization name','name','','text','maxlength="150" required autocomplete="organization" placeholder="Studio or company name"')}<button class="primary">Create organization</button></form></section>`;
+  }
+  $('#main').innerHTML = heading('Your team', 'Manage membership and choose which projects to share.') + `<div class="desk-view desk-columns">${team}
+    <aside class="desk-panel desk-side"><h2>Project sharing</h2><p>Members have private workspaces. Choose what collaborators can review or reuse.</p>
+    <nav class="desk-link-list" aria-label="Collaboration"><a href="#brand/premium/teams">Shared templates</a><a href="#brand/reviews">Private reviews</a><a href="#brand/premium/clients">Client review links</a></nav></aside></div>`;
+  on('#create-team','submit',e=>{e.preventDefault();act(async()=>{await api('organization.create',formValues(e.target));state=await api('bootstrap');await renderTeam();});});
+  on('#invite-member','click',()=>modal('Invite a teammate',field('Their account email','email','','email','required')+checkbox('Send this invitation by email (requires configured email delivery)','send_email',false),'Create invitation',async d=>{const r=await api('organization.invite',d);setTimeout(()=>modal('Invitation ready',`<p>Share this private link with the invited person. They must sign in with the matching email address.</p>${r.email_error?`<p class="form-error">${esc(r.email_error)}</p>`:r.email_sent?'<p>Email accepted by the SMTP server.</p>':''}${field('Invitation link','url',r.url,'text','readonly')}`,'Copy link',async()=>{await navigator.clipboard.writeText(r.url);toast('Invitation copied.');}),0);await renderTeam();}));
+  $$('[data-member]').forEach(b=>b.onclick=()=>modal('Remove this member?','<p>Their personal files stay in their account. They will lose organization plan access.</p>','Remove member',async()=>{await api('organization.remove',{id:Number(b.dataset.member)});await renderTeam();}));
+  on('#leave-team','click',()=>modal('Leave organization?','<p>Your account will return to its individual allowance.</p>','Leave',async()=>{await api('organization.leave',{});await renderTeam();}));
+}
 function billingPlanCard(plan, account, providers, billing) {
   const isTeam = plan.kind === 'organization';
   const priced = Number(plan.price_minor) > 0;
   const selfServe = priced && providers.length;
   const org = account.organization;
   let action;
-  if (account.admin_exempt) {
-    action = '<a class="button" href="#admin/plans">Manage plan</a>';
-  } else if (Number(account.plan?.id) === Number(plan.id)) {
+  if (Number(account.plan?.id) === Number(plan.id)) {
     action = '<span class="desk-pill">Current plan</span>';
   } else if (org && (!isTeam || Number(org.owner_id) !== Number(state.user.id))) {
     action = '<a href="#team">View your organization</a>';
-  } else if (isTeam && !org) {
+  } else if (isTeam && !org && selfServe) {
     action = '<a class="button" href="#team">Create organization</a>';
   } else if (selfServe && billing?.subscriptions?.some(sub=>!sub.cancel_at_end && ['active','authenticated','trialing'].includes(sub.status) && sub.period_end)) {
     const active = billing.subscriptions.find(sub=>!sub.cancel_at_end && ['active','authenticated','trialing'].includes(sub.status) && sub.period_end);
     const current = billing.plans.find(p=>Number(p.id)===Number(active.plan_id));
-    const pending = (billing.changes || []).some(c=>Number(c.subscription_id)===Number(active.id));
+    const pending = billing.changes.some(c=>Number(c.subscription_id)===Number(active.id));
     action = current?.kind===plan.kind && current?.currency===plan.currency && !pending ? '<button data-change-sub="' + Number(active.id) + '" data-target-plan="' + Number(plan.id) + '">Change to '+esc(plan.name)+'</button>' : '<span class="desk-pill">See subscriptions below</span>';
   } else if (selfServe) {
     action = `<button class="primary" data-plan="${Number(plan.id)}">Choose ${esc(plan.name)}</button>`;
@@ -161,10 +181,9 @@ async function renderBilling() {
     <section class="desk-membership" aria-label="Current membership"><div class="desk-membership-name"><span>Current plan</span><h2>${esc(a.name)}</h2><p>${esc(detail)}</p></div>
 <dl><div><dt>Videos remaining</dt><dd>${a.remaining === null ? 'Unlimited' : number(a.remaining)}<small>${number(a.used)} completed · ${number(a.reserved)} reserved</small></dd></div>
     <div><dt>Saved video limit</dt><dd>${state.retained_videos === null ? 'Unlimited' : number(state.retained_videos)}<small>${state.retained_videos === null ? 'Storage capacity applies' : 'Oldest upload expires first'}</small></dd></div></dl></section>
-    <div class="rx-billing-metrics"><section class="desk-panel"><div class="desk-section"><h2>Video allowance</h2><span class="desk-pill">${a.period==='billing'?'Billing period':'Today'}</span></div>${a.limit===null ? '<p class="rx-usage-large">Unlimited<span>administrator processing allowance</span></p>' : `<p class="rx-usage-large">${number(a.used)}<span>of ${number(a.limit)} videos completed · ${number(a.reserved)} reserved</span></p><meter min="0" max="${Math.max(1,Number(a.limit))}" value="${Math.min(Number(a.limit),Number(a.used)+Number(a.reserved))}" aria-label="Video allowance used and reserved"></meter>`}<p class="desk-meta">${a.reset_at ? 'Next period: '+esc(niceDate(a.reset_at)) : 'No allowance reset required.'}</p></section><section class="desk-panel"><div class="desk-section"><h2>Your workspace</h2><a href="#team">Manage ↗</a></div><p class="rx-usage-large">${a.organization?'Organization':'Creator'}<span>${esc(a.organization?.name || state.workspace?.profile?.display_name || state.user.name)}</span></p><p class="desk-meta">${bytes(state.storage_bytes || 0)} stored${a.storage_limit?' of '+bytes(a.storage_limit):''}. ${a.organization?'Members share the organization plan.':'Create an organization when you are ready to collaborate.'}</p></section></div>
     <details class="desk-disclosure"><summary>How your allowance works</summary><p>Free videos renew at midnight in India. Paid allowances follow the billing period. A successful video counts once. Images, short previews and reprocessing use no additional video credits. Shared IP limits may affect the free allowance.</p></details>
     ${data.plans.length ? `<section><header class="desk-section"><h2>Available plans</h2></header><div class="desk-plan-grid">${data.plans.map(plan => billingPlanCard(plan, a, providers,data)).join('')}</div></section>` : ''}
-    ${viewPanel('Subscriptions', subscriptionRows ? viewTable(['Provider', 'Status', 'Seats', 'Paid through', ''], subscriptionRows) : a.admin_exempt ? '<p class="desk-meta">Your administrator access does not require a paid subscription. Manage customer plans in Administration.</p>' : '<p class="desk-meta">No paid subscription yet. Your current free or complimentary access is shown above.</p>')}
+    ${viewPanel('Subscriptions', subscriptionRows ? viewTable(['Provider', 'Status', 'Seats', 'Paid through', ''], subscriptionRows) : '<p class="desk-meta">You have no subscriptions yet.</p>')}
     <div id="billing-invoices"></div></div>`;
   $$('[data-ask-plan]').forEach(button => button.onclick = () => {
     const plan = data.plans.find(row => Number(row.id) === Number(button.dataset.askPlan));

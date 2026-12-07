@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/media.php';
-require_once __DIR__.'/health.php';
-require_once __DIR__.'/saas-auth.php';
 require_once __DIR__.'/account-allowance.php';
 require_once __DIR__.'/allowance-notices.php';
 require_once __DIR__.'/auto-wait.php';
@@ -12,8 +10,8 @@ require_once __DIR__.'/scheduler-v8.php';
 require_once __DIR__.'/batch-autofinish.php';
 function setting(string $name,mixed $fallback=null):mixed{$v=sql('SELECT value_json FROM settings WHERE name=?',[$name])->fetchColumn();return $v===false?$fallback:json_decode($v,true);}
 function put_setting(string $name,mixed $value):void{sql('INSERT INTO settings(name,value_json) VALUES(?,?) ON DUPLICATE KEY UPDATE value_json=VALUES(value_json)',[$name,json_encode($value,JSON_THROW_ON_ERROR)]);}
-function app_key():string{$k=trim(file_get_contents(ROOT.'/config/app.key'));if(!preg_match('/^[a-f0-9]{64}$/iD',$k))throw new RuntimeException('Invalid application key.');return hex2bin($k);}
-function protect_secret(string $value):string{$iv=random_bytes(12);$tag='';$cipher=openssl_encrypt($value,'aes-256-gcm',app_key(),OPENSSL_RAW_DATA,$iv,$tag);if(!is_string($cipher)||strlen($tag)!==16)throw new RuntimeException('Could not protect the configured secret.');return base64_encode($iv.$tag.$cipher);}
+function app_key():string{$k=trim(file_get_contents(ROOT.'/config/app.key'));if(strlen($k)!==64)throw new RuntimeException('Invalid application key.');return hex2bin($k);}
+function protect_secret(string $value):string{$iv=random_bytes(12);$tag='';$cipher=openssl_encrypt($value,'aes-256-gcm',app_key(),OPENSSL_RAW_DATA,$iv,$tag);return base64_encode($iv.$tag.$cipher);}
 function secret(string $name):string{$data=base64_decode((string)setting($name,''),true);if(!$data||strlen($data)<28)return '';return openssl_decrypt(substr($data,28),'aes-256-gcm',app_key(),OPENSSL_RAW_DATA,substr($data,0,12),substr($data,12,16))?:'';}
 function client_ip():string{
     $ip=$_SERVER['REMOTE_ADDR']??'127.0.0.1';$trusted=cfg('trusted_proxies')??[];
@@ -52,31 +50,11 @@ function account_plan(int $uid,?DateTimeImmutable $at=null,?string $requestIpHas
         else{$start=null;$reset=$holder['plan_until'];$keys=[$scope.':'.strtotime($reset.' UTC')=>$limit];}
     }else{$limit=$u['video_limit']!==null?(int)$u['video_limit']:(int)setting('free_videos',10);if($limit===-1)$limit=null;
         $keys=['email:'.identity_hash($u['email']).':'.$day['key']=>$limit];$ipHash=$requestIpHash??(PHP_SAPI==='cli'?($u['created_ip']?:identity_hash(client_ip())):identity_hash(client_ip()));if(setting('enforce_ip',false)&&empty($u['free_ip_exempt'])&&$u['role']!=='admin')$keys['ip:'.$ipHash.':'.$day['key']]=(int)setting('ip_free_videos',10);}
-    $grant=saas_active_grant($org?'organization':'user',$org?(int)$org['id']:$uid,$now);
-    if($grant){
-        $limit=$grant['unlimited']?null:(int)$grant['video_limit'];
-        $month=$now->setTimezone(new DateTimeZone('UTC'))->modify('first day of this month')->setTime(0,0);
-        $start=$month->format('Y-m-d H:i:s');$reset=$month->modify('+1 month')->format('Y-m-d H:i:s');
-        if($grant['expires_at']&&$grant['expires_at']<$reset)$reset=$grant['expires_at'];
-        $keys=[$scope.':saas-grant:'.$grant['id'].':'.$month->format('Y-m')=>$limit];
-    }
     if($u['role']==='admin')$keys=[];$used=0;$reserved=0;$remaining=$u['role']==='admin'?null:$limit;$ipRemaining=null;
     foreach($keys as $k=>$max){$c=sql('SELECT * FROM usage_counters WHERE scope_key=?',[$k])->fetch()?:['used'=>0,'reserved'=>0];$available=$max===null?null:max(0,$max-$c['used']-$c['reserved']);
         if($available!==null)$remaining=$remaining===null?$available:min($remaining,$available);if(str_starts_with($k,'ip:'))$ipRemaining=$available;else{$used=(int)$c['used'];$reserved=(int)$c['reserved'];}}
     if($u['role']==='admin'){$c=sql("SELECT SUM(state='used') AS used,SUM(state='reserved') AS reserved FROM usage_reservations WHERE user_id=? AND period_start=?",[$uid,$day['start']])->fetch();$used=(int)$c['used'];$reserved=(int)$c['reserved'];}
-    $grantPublic=$grant?array_intersect_key($grant,array_flip(['id','unlimited','video_limit','seats','concurrency_limit','storage_bytes','max_video_seconds','max_video_dimension','expires_at'])):null;
-    if($grantPublic)$grantPublic['unlimited']=(bool)$grantPublic['unlimited'];
-    return ['admin_exempt'=>$u['role']==='admin',
-        'name'=>$u['role']==='admin'?'Owner / administrator':($grant?($grant['unlimited']?'Complimentary · Unlimited':'Complimentary creator access'):($plan['name']??'Free')),
-        'paid'=>(bool)$plan||(bool)$grant,'complimentary'=>($comp&&(bool)$plan)||(bool)$grant,
-        'is_owner'=>(bool)($u['is_owner']??false),'plan'=>$plan?:null,'grant'=>$grantPublic,'organization'=>$org?:null,
-        'limit'=>$u['role']==='admin'?null:$limit,'used'=>$used,'reserved'=>$reserved,'remaining'=>$remaining,'ip_remaining'=>$ipRemaining,
-        'period'=>$plan||$grant?'billing':'day','period_start'=>$start,'reset_at'=>$reset,'reset_timezone'=>$plan||$grant?'UTC':$day['timezone'],
-        'keys'=>$keys,'storage_limit'=>$grant?(int)$grant['storage_bytes']:($u['storage_limit']??(int)setting('storage_gb',20)*1073741824),
-        'email_verified'=>(bool)$u['email_verified_at'],'until'=>$grant?$grant['expires_at']:($plan?($comp?$holder['manual_plan_until']:$holder['plan_until']):null),
-        'processing'=>['max_video_seconds'=>(int)($grant['max_video_seconds']??$plan['max_video_seconds']??setting('free_max_video_seconds',600)),
-            'max_video_dimension'=>(int)($grant['max_video_dimension']??$plan['max_video_dimension']??setting('free_max_video_dimension',1920)),
-            'max_concurrent'=>$u['role']==='admin'?16:(int)($grant['concurrency_limit']??$plan['max_concurrent']??setting('free_max_concurrent',1))]];
+    return ['admin_exempt'=>$u['role']==='admin','name'=>$u['role']==='admin'?'Owner / administrator':($plan['name']??'Free'),'paid'=>(bool)$plan,'complimentary'=>$comp&&(bool)$plan,'is_owner'=>(bool)($u['is_owner']??false),'plan'=>$plan?:null,'organization'=>$org?:null,'limit'=>$u['role']==='admin'?null:$limit,'used'=>$used,'reserved'=>$reserved,'remaining'=>$remaining,'ip_remaining'=>$ipRemaining,'period'=>$plan?'billing':'day','period_start'=>$start,'reset_at'=>$reset,'reset_timezone'=>$plan?'UTC':$day['timezone'],'keys'=>$keys,'storage_limit'=>$u['storage_limit']??(int)setting('storage_gb',20)*1073741824,'email_verified'=>(bool)$u['email_verified_at'],'until'=>$plan?($comp?$holder['manual_plan_until']:$holder['plan_until']):null,'processing'=>['max_video_seconds'=>(int)($plan['max_video_seconds']??setting('free_max_video_seconds',600)),'max_video_dimension'=>(int)($plan['max_video_dimension']??setting('free_max_video_dimension',1920)),'max_concurrent'=>$u['role']==='admin'?16:(int)($plan['max_concurrent']??setting('free_max_concurrent',1))]];
 }
 function reserve_video(array $m,int $uid,?string $requestIpHash=null):void{
     if($m['kind']!=='video')return;
@@ -148,7 +126,7 @@ function retention_sweep(?int $uid=null):int{
     return $count;
 }
 function require_password(array $d):void{$u=user();$hash=sql('SELECT password FROM users WHERE id=?',[$u['id']])->fetchColumn();if(!password_verify((string)($d['confirm_password']??''),$hash))fail('Enter your current password to confirm this action.',403);if(function_exists('mfa_stepup'))mfa_stepup($d,(int)$u['id']);}
-function public_organization(?array $org):?array{if($org)foreach(array_keys($org)as $key)if(str_starts_with($key,'manual_')||$key==='billing_email')unset($org[$key]);return $org;}
+function public_organization(?array $org):?array{if($org)foreach(array_keys($org)as $key)if(str_starts_with($key,'manual_'))unset($org[$key]);return $org;}
 function public_account(int $uid):array{$plan=account_plan($uid);unset($plan['keys']);$plan['organization']=public_organization($plan['organization']);return $plan;}
 require_once __DIR__.'/suite-storage.php';
 function product_state(int $uid):array{
@@ -157,5 +135,5 @@ function product_state(int $uid):array{
     return ['account'=>$plan,'storage_bytes'=>$used+branding_storage_bytes($uid),'retained_videos'=>$retention['keep'],'retention'=>$retention,'retention_days'=>$retention['days'],'delete_sources'=>true,'presets'=>sql('SELECT * FROM presets WHERE user_id=? ORDER BY name',[$uid])->fetchAll(),'plans'=>sql('SELECT id,name,kind,monthly_videos,price_minor,currency,max_seats,per_seat FROM plans WHERE active=1')->fetchAll(),'providers'=>['stripe'=>(bool)setting('billing_stripe',false)&&secret('stripe_secret')!=='','razorpay'=>(bool)setting('billing_razorpay',false)&&secret('razorpay_secret')!==''],'jobs'=>sql('SELECT id,media_id,type,status,progress,error,result_json,created_at FROM jobs WHERE user_id=? ORDER BY id DESC LIMIT 100',[$uid])->fetchAll()];
 }
 if(PHP_SAPI!=='cli'&&setting('force_https',false)&&!in_array(client_ip(),['127.0.0.1','::1'],true)){
-    if(!request_is_https()){http_response_code(403);header('Content-Type: application/json');echo json_encode(['error'=>'Use the configured HTTPS address to access this application.']);exit;}
+    $secure=!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off';if(!$secure){http_response_code(403);header('Content-Type: application/json');echo json_encode(['error'=>'Use the configured HTTPS address to access this application.']);exit;}
 }

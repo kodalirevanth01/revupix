@@ -19,7 +19,7 @@ function refresh_entitlement(int $uid,?int $org):void{
  if(!empty($owner['manual_plan_id'])&&!empty($owner['manual_granted_at'])&&(!$owner['manual_plan_until']||strtotime($owner['manual_plan_until'].' UTC')>time())){sql('UPDATE '.$target.' SET plan_id=?,plan_until=?'.($org?',seat_limit=?':'').' WHERE id=?',$org?[$owner['manual_plan_id'],$owner['manual_plan_until']?:'9999-12-31 23:59:59',$owner['manual_seats'],$id]:[$owner['manual_plan_id'],$owner['manual_plan_until']?:'9999-12-31 23:59:59',$id]);remember_retention_coverage($uid,$org);return;}
  $best=['plan_id'=>$owner['manual_plan_id'],'period_end'=>$owner['manual_plan_until'],'seats'=>$owner['manual_seats']??1];
  foreach(sql('SELECT plan_id,period_end,seats FROM subscriptions WHERE '.($org?'org_id=?':'user_id=? AND org_id IS NULL').' AND period_end>UTC_TIMESTAMP() ORDER BY period_end DESC FOR UPDATE',[$id])->fetchAll()as $s)if(!$best['period_end']||$s['period_end']>$best['period_end'])$best=$s;
- if(!$best['period_end']||strtotime($best['period_end'].' UTC')<=time())$best=['plan_id'=>null,'period_end'=>null,'seats'=>$org?max(1,(int)($owner['starter_seats']??1)):1];
+ if(!$best['period_end']||strtotime($best['period_end'].' UTC')<=time())$best=['plan_id'=>null,'period_end'=>null,'seats'=>1];
  sql('UPDATE '.$target.' SET plan_id=?,plan_until=?'.($org?',seat_limit=?':'').' WHERE id=?',$org?[$best['plan_id'],$best['period_end'],$best['seats'],$id]:[$best['plan_id'],$best['period_end'],$id]);
  remember_retention_coverage($uid,$org);
 }

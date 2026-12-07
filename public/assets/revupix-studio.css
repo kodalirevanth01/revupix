@@ -168,19 +168,6 @@
 .studio-page .auth-form-wrap .auth-form,.studio-page .auth-form-wrap .auth-form h2 { color:var(--rx-page-text) }
 .studio-page .auth-form-wrap .auth-form :is(.eyebrow,a) { color:color-mix(in srgb,var(--rx-page-text) 67%,var(--brand-secondary)) }
 .studio-page .auth-form-wrap .auth-form>p { color:color-mix(in srgb,var(--rx-page-text) 76%,var(--bg)) }
-.studio-page .auth-form .setup-proof {
-  margin:1.25rem 0; padding:1rem; border:1px solid var(--line); border-radius:.8rem;
-  background:var(--paper); color:var(--rx-fg);
-}
-.studio-page .setup-proof h3 {font-size:1.02rem; margin:0 0 .45rem}
-.studio-page .setup-proof p {font-size:.9rem; line-height:1.45; margin:.4rem 0}
-.studio-page .setup-proof .proof-filename {display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; margin:.75rem 0}
-.studio-page .proof-filename code {min-width:0; overflow-wrap:anywhere; user-select:all}
-.studio-page .proof-filename button {padding:.35rem .65rem; font-size:.85rem}
-.studio-page .proof-expiry button {
-  background:transparent; color:var(--rx-link); border:0; padding:0; font:inherit; text-decoration:underline; box-shadow:none;
-}
-.studio-page .proof-feedback:empty {display:none}
 .studio-page .token-brand { display:inline-flex; color:var(--rx-page-text); text-decoration:none }
 .studio-page #dialog,.studio-page #cleaned-player { background:var(--paper); color:var(--rx-fg) }
 .studio-page #dialog::backdrop,.studio-page #cleaned-player::backdrop,.brand-workspace dialog::backdrop { background:#080510b8 }

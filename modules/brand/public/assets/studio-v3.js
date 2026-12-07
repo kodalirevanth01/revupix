@@ -49,7 +49,89 @@ function securityPasswordDialog(action){openModal(action==='setup'?'Set up authe
 auth=function(setup){v3Base.auth(setup);if(!setup){$('#auth-password')?.closest('.field').insertAdjacentHTML('afterend',v3Input('code','Authenticator / recovery code (if enabled)','','text','autocomplete="one-time-code"'));$('.auth-note')?.insertAdjacentHTML('beforebegin',button('recover-dialog','Forgot password? Use recovery code',null,'ghost small'));}};
 function recoverDialog(){openModal('Recover your account',v3Form('recover-form',`${v3Input('email','Account email','','email','required')}${v3Input('code','Saved recovery code','','text','required autocomplete="one-time-code"')}${v3Input('new_password','New password (12+ characters)','','password','required minlength="12" autocomplete="new-password"')}<p>Recovery signs out existing sessions and disables the old authenticator. Set it up again after signing in.</p>`,'Reset password'));}
 showUpload=function(kind,purpose){uploadPaused=false;v3Base.showUpload(kind,purpose);$('.modal-body')?.insertAdjacentHTML('beforeend',`<p class="muted">Resumable uploads up to ${data.max_resumable_mb||4096} MB. If interrupted, select the same file again to continue.</p>${button('pause-upload','Pause upload',null,'small')}`);};
-xhrUpload=async function(f,progress){const first=await f.slice(0,1048576).arrayBuffer(),last=await f.slice(Math.max(0,f.size-1048576)).arrayBuffer(),meta=new TextEncoder().encode(`${f.name}|${f.size}|${f.lastModified}|${uploadKind}`),buf=new Uint8Array(first.byteLength+last.byteLength+meta.length);buf.set(new Uint8Array(first));buf.set(new Uint8Array(last),first.byteLength);buf.set(meta,first.byteLength+last.byteLength);const fingerprint=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(v=>v.toString(16).padStart(2,'0')).join('');let r=await api('upload.begin',{name:f.name,size:f.size,kind:uploadKind,fingerprint});let offset=r.offset;progress(offset/f.size*100);while(offset<f.size){if(uploadPaused)throw new Error('Upload paused. Select this file again to resume.');const chunk=f.slice(offset,offset+r.chunk_bytes);const response=await fetch(`api.php?action=upload.chunk&id=${r.id}&offset=${offset}`,{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf,'Content-Type':'application/octet-stream'},body:chunk});const out=await response.json();if(!response.ok)throw new Error(out.error||'Upload interrupted. Select the same file to resume.');offset=out.offset;progress(offset/f.size*100);}return (await api('upload.finish',{id:r.id})).asset;};
+// R01: bounded full-file fingerprint and recovery-aware resumable upload.
+// The SHA-256 fallback is only a content fingerprint, never a substitute for HTTPS.
+function r01Sha256Fallback(bytes) {
+  const k = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const h = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const padded = new Uint8Array(Math.ceil((bytes.length+9)/64)*64);padded.set(bytes);padded[bytes.length]=128;
+  const view = new DataView(padded.buffer), bits=bytes.length*8;
+  view.setUint32(padded.length-8,Math.floor(bits/4294967296));view.setUint32(padded.length-4,bits>>>0);
+  const w=new Uint32Array(64), r=(v,n)=>(v>>>n)|(v<<(32-n));
+  for(let pos=0;pos<padded.length;pos+=64){
+    for(let i=0;i<16;i++)w[i]=view.getUint32(pos+i*4);
+    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=((r(y,17)^r(y,19)^(y>>>10))+w[i-7]+(r(x,7)^r(x,18)^(x>>>3))+w[i-16])>>>0;}
+    let [a,b,c,d,e,f,g,z]=h;
+    for(let i=0;i<64;i++){const t1=(z+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+k[i]+w[i])>>>0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))>>>0;z=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}
+    h[0]+=a;h[1]+=b;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=z;
+  }
+  return Array.from(h,x=>x.toString(16).padStart(8,'0')).join('');
+}
+async function r01BrandDigest(bytes){
+  if(globalThis.crypto?.subtle){try{return Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');}catch{/* deterministic compatibility fallback */}}
+  return r01Sha256Fallback(bytes);
+}
+async function r01BrandFingerprint(file,kind,progress){
+  // Hash each 4 MiB range and the ordered manifest. This covers the entire file
+  // without buffering a 2 GB upload in browser memory. Old sampled hashes do not match.
+  const hashes=[];
+  for(let offset=0;offset<file.size;offset+=4194304){
+    if(uploadPaused)throw new Error('Upload paused before transfer. Select the file again.');
+    hashes.push(await r01BrandDigest(new Uint8Array(await file.slice(offset,offset+4194304).arrayBuffer())));
+    if(progress)progress(Math.min(file.size,offset+4194304),file.size);
+    if(!globalThis.crypto?.subtle)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  return r01BrandDigest(new TextEncoder().encode(JSON.stringify(['revupix-r01',file.name,file.size,kind,hashes])));
+}
+function r01BrandRecoveryKey(fingerprint){return 'revupix-brand-r01:'+location.pathname+':'+String(user?.id||0)+':'+fingerprint;}
+function r01BrandRemember(fingerprint,id){try{const key=r01BrandRecoveryKey(fingerprint);if(id)localStorage.setItem(key,id);else localStorage.removeItem(key);}catch{/* server retains unfinished sessions */}}
+function r01BrandRecall(fingerprint){try{const id=localStorage.getItem(r01BrandRecoveryKey(fingerprint));return /^[a-f0-9]{40}$/.test(id||'')?id:null;}catch{return null;}}
+async function r01BrandRequest(action,payload,chunk=null){
+  const suffix=chunk?'&id='+encodeURIComponent(payload.id)+'&offset='+encodeURIComponent(payload.offset):'';
+  let response;
+  try{response=await fetch('api.php?action='+encodeURIComponent(action)+suffix,{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf,'Content-Type':chunk?'application/octet-stream':'application/json'},body:chunk||JSON.stringify(payload)});}
+  catch(e){const error=new Error('Could not reach the server during '+action+'. Check the connection and choose the same file to resume.');error.status=0;throw error;}
+  let result;try{result=await response.json();}catch{const error=new Error('Invalid server response during '+action+' (HTTP '+response.status+'). Check the PHP/Apache error log.');error.status=response.ok?0:(response.status||0);throw error;}
+  if(!response.ok){const error=new Error((result.error||'Request failed')+' ['+action+' / HTTP '+response.status+']');error.status=response.status;throw error;}
+  return result;
+}
+function r01BrandOffset(value,size){if(!Number.isSafeInteger(value)||value<0||value>size)throw new Error('The server returned an invalid upload position. Reopen the studio and retry.');return value;}
+function r01BrandRetryable(error){return error.status===0||error.status===408||error.status===409||error.status===429||error.status>=500;}
+function r01BrandDelay(attempt){return new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));}
+async function r01BrandUpload(file,progress){
+  if(!file.size)throw new Error('Choose a non-empty media file.');
+  const kind=uploadKind;
+  const fingerprint=await r01BrandFingerprint(file,kind,(n,total)=>{const host=document.querySelector('#upload-status,#batch-upload-progress');if(host){let text=host.querySelector('[data-r01-checking]');if(!text){text=document.createElement('small');text.dataset.r01Checking='1';host.append(text);}text.textContent='Checking file '+Math.round(n/total*100)+'%';}});
+  const checking=document.querySelector('[data-r01-checking]');if(checking)checking.remove();
+  if(uploadPaused)throw new Error('Upload paused. Select the same file to continue.');
+  const resume=r01BrandRecall(fingerprint);
+  const request={name:file.name,size:file.size,kind,fingerprint,...(resume?{resume_id:resume}:{})};
+  let session=await r01BrandRequest('upload.begin',request);
+  if(!/^[a-f0-9]{40}$/.test(session.id||''))throw new Error('The server returned an invalid upload session.');
+  r01BrandRemember(fingerprint,session.id);
+  const finish=asset=>{if(!asset||!Number.isInteger(Number(asset.id))||Number(asset.id)<1)throw new Error('The server did not confirm the saved media. Choose the same file to recover it.');r01BrandRemember(fingerprint,null);progress(100);return asset;};
+  if(session.asset)return finish(session.asset);
+  let offset=r01BrandOffset(session.offset,file.size);
+  const step=Number(session.chunk_bytes);if(!Number.isSafeInteger(step)||step<1||step>4194304)throw new Error('Invalid server chunk size.');
+  progress(offset/file.size*100);
+  while(offset<file.size){
+    if(uploadPaused)throw new Error('Upload paused. Select this file again to resume.');
+    let transferred=false,lastError;
+    for(let attempt=0;attempt<3&&!transferred;attempt++){
+      const start=offset,end=Math.min(file.size,start+step);
+      try{const out=await r01BrandRequest('upload.chunk',{id:session.id,offset:start},file.slice(start,end));const next=r01BrandOffset(out.offset,file.size);if(next!==end){const error=new Error('The upload server did not acknowledge the complete chunk.');error.status=0;throw error;}offset=next;transferred=true;}
+      catch(error){lastError=error;if(!r01BrandRetryable(error))throw error;await r01BrandDelay(attempt);try{const status=await r01BrandRequest('upload.status',{id:session.id});if(status.asset)return finish(status.asset);offset=r01BrandOffset(status.offset,file.size);if(offset>start){transferred=true;}}catch(statusError){if(!r01BrandRetryable(statusError))throw statusError;lastError=statusError;}}
+    }
+    if(!transferred)throw lastError||new Error('Upload interrupted. Select the same file again to resume.');
+    progress(offset/file.size*100);
+  }
+  // Finalization is idempotent on the server; reconcile an ambiguous response
+  // before asking the user to retry. Do not run the media engine in a blind loop.
+  try{return finish((await r01BrandRequest('upload.finish',{id:session.id})).asset);}
+  catch(error){try{const saved=await r01BrandRequest('upload.status',{id:session.id});if(saved.asset)return finish(saved.asset);}catch{/* preserve original error */}throw new Error('File transfer completed, but media validation has not been confirmed. '+error.message+' Select the same file again to recover the upload.');}
+}
+xhrUpload=r01BrandUpload;
+
 function downloadText(name,text){const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 // Map comparisons through trims and branded openings to the main source timeline.
 document.addEventListener('click',e=>{const el=e.target.closest('[data-action="review-compare"]');if(!el)return;e.preventDefault();e.stopImmediatePropagation();const r=modal._review;if(!r)return;const player=$('#review-player'),time=player?.currentTime||0,playing=player&&!player.paused,s=r.job.options?.edit||{},preview=!!r.job.options?.preview,offset=preview?r.job.options.preview_start:(s.trim_start||0),intro=preview?0:Number(asset(s.intro_id)?.duration||0),end=s.trim_end||asset(r.job.asset_id)?.duration||0;const target=r.original?Math.max(0,time-offset)+intro:Math.min(Math.max(offset,time-intro+offset),Math.max(offset,end-.01));r.original=!r.original;const url=r.original?file(r.job.asset_id):`file.php?type=export&id=${r.job.id}`;if(player){player.pause();player.src=url;player.addEventListener('loadedmetadata',()=>{player.currentTime=Math.min(target,Math.max(0,player.duration-.01));if(playing)player.play().catch(()=>{});},{once:true});}else $('#review-image').src=url;$('#review-view-label').textContent=r.original?'ORIGINAL MAIN SOURCE':'WATERMARKED OUTPUT';el.innerHTML=icon('eye')+(r.original?'Show watermark':'Compare original');},true);
@@ -69,8 +151,8 @@ case 'storage-select-all':$$('.storage-job').forEach(c=>c.checked=true);break;ca
 case 'storage-cleanup':confirmAction('Remove abandoned partial uploads?','Only your unfinished uploads untouched for more than 24 hours will be removed.',async()=>{const r=await api('storage.cleanup',{});await storagePage();toast(`Freed ${fmtBytes(r.freed_bytes)}.`);},'Clean up');break;
 case 'upload-abort':confirmAction('Discard this incomplete upload?','Its saved chunks will be permanently removed. The original file on your computer is unchanged.',async()=>{await api('upload.abort',{id:el.dataset.upload});await storagePage();});break;
 case 'pause-upload':uploadPaused=true;toast('The upload will pause after the current chunk.');break;
-case 'backup-dialog':openModal('Create a workspace backup',v3Form('backup-form','<p>Includes project layouts, presets, brand kits and non-secret workspace settings. Completed exports and account passwords are excluded.</p><label class="v3-check"><input name="include_media" type="checkbox" checked> Include original media and logos</label><p class="muted">A layout-only backup requires the same source assets to remain in your library. Maximum ZIP size: 3.8 GB.</p>','Create backup'));break;
-case 'restore-dialog':openModal('Restore a workspace backup',v3Form('restore-form','<p>Restores create new projects and media. Existing items are preserved. Select a workspace backup ZIP up to 512 MB.</p><div class="field"><label for="backup-file">Studio backup ZIP</label><input id="backup-file" name="file" type="file" accept=".zip" required></div>','Restore as new items'));break;
+case 'backup-dialog':openModal('Create a workspace backup',v3Form('backup-form','<p>Includes project layouts, presets, brand kits and non-secret workspace settings. Completed exports and account passwords are excluded.</p><label class="v3-check"><input name="include_media" type="checkbox" checked> Include original media and logos</label><p class="muted">A layout-only backup requires the same source assets to remain in your library. Backup size is limited to the server restore-upload allowance.</p>','Create backup'));break;
+case 'restore-dialog':openModal('Restore a workspace backup',v3Form('restore-form','<p>Restores create new projects and media. Existing items are preserved. Select a workspace backup ZIP within the server upload limit (maximum 512 MB).</p><div class="field"><label for="backup-file">Studio backup ZIP</label><input id="backup-file" name="file" type="file" accept=".zip" required></div>','Restore as new items'));break;
 case 'task-delete':confirmAction('Delete this task and its stored result?','If this is a backup, its ZIP will also be permanently removed.',async()=>{await api('task.delete',{id});await refresh();render();});break;
 case 'transcript-review':transcriptReview(id);break;case 'transcript-download':downloadText('captions.srt',$('#transcript-srt').value);break;
 case 'assign-review':openModal('Request an export review',v3Form('review-invite-form',`<input type="hidden" name="job_id" value="${id}">${v3Input('email','Reviewer’s studio account email','','email','required')}<p>The reviewer can access this completed output and its comments. Source files stay private. This creates an in-app request.</p>`,'Assign reviewer'));break;

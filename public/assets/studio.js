@@ -6,23 +6,18 @@ const number=v=>Number(v||0).toLocaleString();
 const money=(minor,currency='INR')=>new Intl.NumberFormat(undefined,{style:'currency',currency,minimumFractionDigits:0}).format(minor/100);
 const niceDate=v=>v?new Date(v.replace(' ','T')+'Z').toLocaleString():'';
 let auth={csrf:''}, state=null, view='home', batch=null, files=[], jobs=[], selected=null, checked=new Set(), areas=[], options={}, activeArea=0, step=1, dirty=false, uploading=false, polling=false, routeHash='', toastTimer, comparison='original';
-const defaultOptions={quality:'high',resolution:'source',audio:'preserve',mode:'standard',suffix:'_cleaned',filename_pattern:'{original}{suffix}',tracking:false,repair_playback:false,repair_audio:false,audio_offset_ms:0,reduce_flicker:false,stabilize_cleanup:false};
-function requestError(message,endpoint,action,status=0){
-  const error=new Error(message);error.endpoint=endpoint;error.action=action;error.status=Number(status)||0;return error;
-}
+const defaultOptions={quality:'high',resolution:'source',audio:'preserve',mode:'standard',suffix:'_cleaned',filename_pattern:'{original}{suffix}',tracking:false,repair_playback:true,repair_audio:true,audio_offset_ms:0,reduce_flicker:false,stabilize_cleanup:false};
 async function request(endpoint,action,data,query=''){
-  let response;try{response=await fetch(endpoint+'?action='+encodeURIComponent(action)+query,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':auth.csrf},body:JSON.stringify(data)});}catch(error){throw requestError(error.message||'The server could not be reached.',endpoint,action);}
-  let body;try{body=await response.json();}catch{throw requestError('The server returned an unreadable response. Check the server log.',endpoint,action,response.status);}
+  const response=await fetch(endpoint+'?action='+encodeURIComponent(action)+query,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':auth.csrf},body:JSON.stringify(data)});
+  let body;try{body=await response.json();}catch{throw new Error('The server is unavailable. Check Apache and MySQL, then try again.');}
   if(body.csrf)auth.csrf=body.csrf;
-  if(body.upgrade_required){location.assign('upgrade.php');throw requestError('An application update is required. Opening the update page…',endpoint,action,response.status);}
-  if(response.status===428){auth.password_change_required=true;if(auth.user)auth.user.password_change_required=true;}
-  if(!response.ok)throw requestError(body.error||'Request failed.',endpoint,action,response.status);return body;
+  if(!response.ok){const error=new Error(body.error||'Request failed.');error.status=response.status;throw error;}return body;
 }
 const api=(action,data,query='')=>request('product-api.php',action,data,query);
 const legacy=(action,data,query='')=>request('api.php',action,data,query);
 function on(s,event,fn){const el=$(s);if(el)el.addEventListener(event,fn);}
 function toast(message,error=false){const el=$('#toast');el.textContent=message;el.className='show'+(error?' error':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='',7000);}
-async function act(fn){try{await fn();}catch(e){toast(e.message,true);if(e.status===401)await init();else if(e.status===428)renderTemporaryPassword();}}
+async function act(fn){try{await fn();}catch(e){toast(e.message,true);if(e.status===401)await init();}}
 function formValues(form){const data=Object.fromEntries(new FormData(form));$$('input[type=checkbox][name]',form).forEach(el=>data[el.name]=el.checked);return data;}
 function modal(title,body,label,callback){const dialog=$('#dialog'),form=$('#dialog-form');form.innerHTML=`<h2>${esc(title)}</h2>${body}<div class="form-error" id="dialog-error" role="alert"></div><div class="actions"><button class="primary" type="submit">${esc(label)}</button><button type="button" id="close-dialog">Cancel</button></div>`;on('#close-dialog','click',()=>dialog.close());form.onsubmit=async e=>{e.preventDefault();const button=$('button[type=submit]',form);button.disabled=true;try{await callback(formValues(form));dialog.close();}catch(error){$('#dialog-error').textContent=error.message;}finally{button.disabled=false;}};dialog.showModal();}
 const passwordConfirmation={toString:()=>'<label>Your current password<input type="password" name="confirm_password" autocomplete="current-password" required></label>'+(state?.security?.enabled?'<label>Authenticator or recovery code<input name="mfa_code" autocomplete="one-time-code"><small>Required when your last second-factor verification was more than five minutes ago.</small></label>':'')};
@@ -43,15 +38,9 @@ function studioWelcomeCopy() {
   return JSON.parse($('#app')?.dataset?.studioCopy || '{}');
 }
 
-function worker(online, engines = null) {
+function worker(online) {
   const el = $('#worker-status');
-  if (!el) return;
-  const summary = engines?.summary || (online ? 'online' : 'offline');
-  const labels = {online:'Processing ready',partial:'Processing limited',offline:'Processing offline',paused:'Queue paused'};
-  const cleanup = typeof engines?.cleanup === 'object' ? engines.cleanup.online : engines?.cleanup;
-  const branding = typeof engines?.branding === 'object' ? engines.branding.online : engines?.branding;
-  const tooltip = engines ? 'Cleanup: ' + (cleanup ? 'online' : 'offline') + ' · Branding: ' + (branding ? 'online' : 'offline') + (summary === 'paused' ? ' · Processing is paused by an administrator' : '') : 'Processing service status';
-  el.innerHTML = '<span class="worker ' + (summary === 'online' ? 'online' : summary === 'partial' ? 'partial' : summary === 'paused' ? 'paused' : '') + '" title="' + esc(tooltip) + '">' + esc(labels[summary] || labels.offline) + '</span>';
+  if (el) el.innerHTML = '<span class="worker' + (online ? ' online">Worker online' : '">Worker offline') + '</span>';
 }
 function updateUsage(){
   if(!state?.account)return;const a=state.account,host=$('#usage-summary');
@@ -62,11 +51,10 @@ function updateUsage(){
   if (quick) quick.textContent = a.remaining === null ? 'Unlimited videos' : number(a.remaining) + ' videos left';
 }
 async function init(){
-  try{suiteNormalizeEntry();auth=await legacy('state');if(auth.setup_mode==='owner_login'){location.replace('welcome.php');return;}if(auth.user)suiteAfterAuth();const hash=location.hash.slice(1);
+  try{suiteNormalizeEntry();auth=await legacy('state');if(auth.user)suiteAfterAuth();const hash=location.hash.slice(1);
     if(hash.startsWith('verify/')||hash.startsWith('reset/'))return renderTokenPage(hash);
     if(!auth.user)return renderAuth(hash==='signup'?'register':'login');
-    if(auth.password_change_required||auth.user.password_change_required)return renderTemporaryPassword();
-    if(state?.user?.id!==auth.user.id){projectQuery='';projectFilter='all';queueSnapshot=null;}state=await api('bootstrap');if(state.password_change_required)return renderTemporaryPassword();renderShell();
+    if(state?.user?.id!==auth.user.id){projectQuery='';projectFilter='all';queueSnapshot=null;}state=await api('bootstrap');renderShell();
     const launch=window.watermarkLaunch;
     if(launch?.files?.length){
       if(!launch.batchId)launch.batchId=(await legacy('batch.create',{name:(launch.mediaMode==='mixed'?'Media':launch.mediaMode==='videos'?'Video':'Image')+' batch · '+new Date().toLocaleString()})).id;
@@ -77,111 +65,12 @@ async function init(){
     await route();
   }catch(e){$('#app').innerHTML=`<div class="loading"><h2>We couldn’t open the studio</h2><p>${esc(e.message)}</p><button id="reload">Try again</button></div>`;on('#reload','click',init);}
 }
-function renderTemporaryPassword() {
-  history.replaceState(null,'','#account/password');
-  document.title='Set your password · '+studioProductName();
-  $('#app').innerHTML=`<div class="auth-layout"><section class="auth-brand"><a class="brand auth-brand-link" href="index.php">${studioLockup()}</a><div class="auth-message"><h1>Make this<br><span class="signature">your workspace.</span></h1><p>Your owner created a separate account for you. Choose a private password to finish signing in.</p></div></section><section class="auth-form-wrap"><div class="auth-form"><div class="eyebrow">First sign-in</div><h2>Replace your temporary password</h2><p>Use your temporary password once, then choose a new password of 12–72 characters. You will sign in again with your new password.</p><form id="temporary-password-form">${field('Account','email',auth.user?.email||'','email','autocomplete="username" readonly')}${field('Temporary password','current_password','','password','autocomplete="current-password" required maxlength="72"')}${field('New password','password','','password','autocomplete="new-password" required minlength="12" maxlength="72"')}${field('Confirm new password','confirmation','','password','autocomplete="new-password" required minlength="12" maxlength="72"')}<label>Authenticator or recovery code <small>Only needed if your account uses two-factor authentication and your last verification was more than five minutes ago.</small><input name="mfa_code" autocomplete="one-time-code"></label><div class="form-error" id="temporary-password-error" role="alert"></div><button class="primary" type="submit">Save password and sign in</button><button type="button" id="temporary-sign-out">Sign out</button></form></div></section></div>`;
-  on('#temporary-password-form','submit',async event=>{
-    event.preventDefault();const form=event.currentTarget;const button=$('button[type=submit]',form);const data=formValues(form);const signOut=$('#temporary-sign-out');button.disabled=true;if(signOut)signOut.disabled=true;
-    try{
-      if(data.password!==data.confirmation)throw new Error('The new passwords do not match.');
-      if(data.password===data.current_password)throw new Error('Choose a password that differs from your temporary password.');
-      delete data.confirmation;delete data.email;
-      await api('account.password',data);form.reset();auth={csrf:auth.csrf};state=null;
-      history.replaceState(null,'','#login');await init();toast('Your password is saved. Sign in with your new password.');
-    }catch(error){const target=$('#temporary-password-error');if(target)target.textContent=error.message;}finally{button.disabled=false;if(signOut)signOut.disabled=false;}
-  });
-  on('#temporary-sign-out','click',()=>act(async()=>{await legacy('logout',{});state=null;auth={csrf:auth.csrf};history.replaceState(null,'','#login');await init();}));
-}
-
-function hostedSetupProof() {
-  return `<section class="setup-proof" aria-labelledby="setup-proof-title">
-    <h3 id="setup-proof-title">Verify access to your hosting</h3>
-    <p>Keep this tab open. In your hosting File Manager or SFTP client, open the private <code>config</code> folder that contains <code>local.php</code>.</p>
-    <p>Create an empty file with this exact name, then return here to create your administrator.</p>
-    <div class="proof-filename"><code id="proof-filename">${esc(auth.setup_proof_file)}</code><button type="button" id="copy-proof">Copy filename</button></div>
-    <p class="proof-expiry">The filename is valid for 30 minutes. <button type="button" id="refresh-proof">Refresh setup details</button></p>
-    <p class="proof-feedback" id="proof-feedback" role="status"></p>
-  </section>`;
-}
-function bindHostedSetup() {
-  on('#copy-proof','click',async () => {
-    const filename=$('#proof-filename');
-    try {
-      await navigator.clipboard.writeText(filename.textContent);
-      $('#proof-feedback').textContent='Filename copied.';
-    } catch {
-      const range=document.createRange();
-      range.selectNodeContents(filename);
-      const selection=window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      $('#proof-feedback').textContent='Filename selected. Use your browser’s Copy action.';
-    }
-  });
-  on('#refresh-proof','click',async event => {
-    const button=event.currentTarget;
-    button.disabled=true;
-    try {
-      const fresh=await legacy('state');
-      if (!fresh.setup || fresh.setup_mode!=='hosted') return await init();
-      const changed=auth.setup_proof_file!==fresh.setup_proof_file;
-      auth=fresh;
-      $('#proof-filename').textContent=auth.setup_proof_file;
-      $('#auth-error').textContent='';
-      $('#proof-feedback').textContent=changed?'Your previous filename expired. Create the new file shown above.':'Your current filename is still valid.';
-    } catch (error) {
-      $('#proof-feedback').textContent=error.message;
-    } finally { button.disabled=false; }
-  });
-}
-function setupTransportHelp() {
-  if(location.protocol==='http:'){
-    const secure=new URL('app.php',location.href);
-    secure.protocol='https:';
-    return `<p>Enable an SSL certificate for this domain in your hosting panel, then open the studio over HTTPS to create your administrator.</p><p><a href="${esc(secure.href)}">Open secure setup</a></p>`;
-  }
-  return '<p>Your browser is using HTTPS, but PHP is reporting an insecure connection. Ask your host to pass HTTPS through to PHP or configure the trusted reverse proxy, then refresh this page.</p>';
-}
 function renderAuth(mode='login'){
   const setup=auth.setup,signup=mode==='register'&&!setup;
   const welcome=studioWelcomeCopy();
-  const hosted=setup&&auth.setup_mode==='hosted', insecure=setup&&auth.setup_mode==='https_required';
-  const title=insecure?'Secure connection required':setup?'Create your administrator':signup?'Create your account':'Welcome back';
   document.title = (setup ? 'Set up' : signup ? 'Create an account' : 'Sign in') + ' · ' + studioProductName();
-  const form=insecure?setupTransportHelp():`
-    <p>${setup?'Set up the first administrator for this installation.':signup?'Get started with the free video allowance. No card required.':'Sign in to your private projects and downloads.'}</p>
-    ${hosted?hostedSetupProof():''}
-    <form id="auth-form">
-      ${setup||signup?field('Your name','name','','text','maxlength="100" autocomplete="name" required'):''}
-      ${signup ? (suiteAuthReturn.startsWith('invite/') ? '<input type="hidden" name="workspace_type" value="creator"><p class="note">Your organization invitation will open after you create your account. Use the email address that was invited.</p>' : workspaceRegistrationFields()) : ''}
-      ${field('Email address','email','','email','autocomplete="username" maxlength="190" required')}
-      ${field('Password','password','','password',`autocomplete="${setup||signup?'new-password':'current-password'}" ${setup||signup?'minlength="12"':''} maxlength="72" required`)}
-      ${setup||signup?`<p class="note">Use 12–72 characters.${signup?' Only upload media you own or have permission to edit.':''}</p>`:''}
-      <div class="form-error" id="auth-error" role="alert"></div>
-      <button type="submit" class="primary">${setup?'Create administrator':signup?'Create account':'Sign in'}</button>
-    </form>`;
-  $('#app').innerHTML=`<div class="auth-layout"><section class="auth-brand"><a class="brand auth-brand-link" href="index.php">${studioLockup()}</a><div class="auth-message"><h1>${esc(welcome.studio_auth_title)}<br><span class="signature">${esc(welcome.studio_auth_accent)}</span></h1><p>${esc(welcome.studio_auth_description)}</p></div></section><section class="auth-form-wrap"><div class="auth-form"><div class="eyebrow">${signup?'Start creating':'Your workspace'}</div><h2>${title}</h2>${form}${!setup?`<div class="helper-links"><a href="#${signup?'login':'signup'}">${signup?'Already have an account?':'Create an account'}</a>${!signup?'<a href="#forgot" id="forgot-link">Forgot password?</a>':''}</div>`:''}<p class="note"><a href="privacy.php">Privacy & retention</a> · <a href="index.php">Product website</a></p></div></section></div>`;
-  if(hosted)bindHostedSetup();
-  if(signup)bindWorkspaceRegistration();
-  on('#auth-form','submit',async event=>{
-    event.preventDefault();
-    const button=$('button[type=submit]',event.target);
-    button.disabled=true;
-    try {
-      const data=formValues(event.target);
-      if(signup)await api('register',data);
-      else {
-        const result=await legacy(setup?'setup':'login',data);
-        if(result.mfa_required)return renderMfaLogin();
-      }
-      suiteAfterAuth();
-      await init();
-    } catch(error) {
-      if(setup && error.status===409 && !(await legacy('state').catch(()=>auth)).setup)return init();
-      $('#auth-error').textContent=error.message;
-    } finally { button.disabled=false; }
-  });
+  $('#app').innerHTML=`<div class="auth-layout"><section class="auth-brand"><a class="brand auth-brand-link" href="index.php">${studioLockup()}</a><div class="auth-message"><h1>${esc(welcome.studio_auth_title)}<br><span class="signature">${esc(welcome.studio_auth_accent)}</span></h1><p>${esc(welcome.studio_auth_description)}</p></div></section><section class="auth-form-wrap"><div class="auth-form"><div class="eyebrow">${signup?'Start creating':'Your workspace'}</div><h2>${setup?'Create your administrator':signup?'Create your account':'Welcome back'}</h2><p>${setup?'Set up the first administrator for this installation.':signup?'Get started with the free video allowance. No card required.':'Sign in to your private projects and downloads.'}</p><form id="auth-form">${setup||signup?field('Your name','name','','text','maxlength="100" autocomplete="name" required'):''}${field('Email address','email','','email','autocomplete="username" maxlength="190" required')}${field('Password','password','','password',`autocomplete="${setup||signup?'new-password':'current-password'}" ${setup||signup?'minlength="12"':''} maxlength="72" required`)}${setup||signup?'<p class="note">Use 12–72 characters. Only upload media you own or have permission to edit.</p>':''}<div class="form-error" id="auth-error" role="alert"></div><button type="submit" class="primary">${setup?'Create administrator':signup?'Create account':'Sign in'}</button></form>${!setup?`<div class="helper-links"><a href="#${signup?'login':'signup'}">${signup?'Already have an account?':'Create an account'}</a>${!signup?'<a href="#forgot" id="forgot-link">Forgot password?</a>':''}</div>`:''}<p class="note"><a href="privacy.php">Privacy & retention</a> · <a href="index.php">Product website</a></p></div></section></div>`;
+  on('#auth-form','submit',async e=>{e.preventDefault();const button=$('button',e.target);button.disabled=true;try{const data=formValues(e.target);if(signup)await api('register',data);else {const result=await legacy(setup?'setup':'login',data);if(result.mfa_required)return renderMfaLogin();}suiteAfterAuth();await init();}catch(error){$('#auth-error').textContent=error.message;button.disabled=false;}});
   if(auth.mfa_required){auth.mfa_required=false;renderMfaLogin();return;}
   on('#forgot-link','click',e=>{e.preventDefault();modal('Reset your password',field('Email address','email','','email','required'),'Send reset link',async data=>{const r=await api('forgot',data);toast(r.message);});});
 }
@@ -213,11 +102,11 @@ function studioIcon(name) {
 }
 const studioSections = [
   ['Studio', [['home','home','Workspace'], ['brand/batch','brand','Add watermarks'], ['downloads','library','Results & downloads'], ['tools','tools','Tool library']]],
-  ['Manage', [['workflows','workflows','Workflows'], ['team','team','Organization & team'], ['billing','billing','Plans & usage'], ['support','support','Support']]],
+  ['Manage', [['workflows','workflows','Workflows'], ['team','team','Your team'], ['billing','billing','Plans & usage'], ['brand/knowledge','support','Help & guides'], ['support','support','Support'], ['email-settings','support','Email settings']]],
   ['Administration', [['operations','ops','Operations'], ['admin','admin','Administration']]]
 ];
 const workspaceNames = {
-  setup:'Workspace setup', invite:'Organization invitation', batch:'Batch studio', timeline:'Project timeline', recovery:'Resume uploads', privacy:'Your data', presets:'Saved presets',
+  batch:'Batch studio', timeline:'Project timeline', recovery:'Resume uploads', privacy:'Your data', presets:'Saved presets',
   notifications:'Notifications', account:'Account', dashboard:'Brand overview', projects:'Brand projects', library:'Files & logos',
   exports:'Branded exports', 'premium/captions':'Subtitles & translation', 'premium/downloads':'Branded downloads',
   reviews:'Project reviews', knowledge:'Studio guides', 'premium/teams':'Team templates', 'premium/clients':'Client reviews'
@@ -254,9 +143,8 @@ function syncWorkspaceRoute(hash) {
   const section = hash.split('/')[0];
   let active = section;
   if (['batch','recovery','timeline'].includes(section)) active='home';
-  if (section==='brand') active = /^(exports|premium\/downloads)$/.test(hash.slice(6)) ? 'downloads' : /^(batch|projects|project\/\d+|presets|brands)$/.test(hash.slice(6)) ? 'brand/batch' : 'tools';
+  if (section==='brand') active = hash==='brand/knowledge' ? 'brand/knowledge' : /^(exports|premium\/downloads)$/.test(hash.slice(6)) ? 'downloads' : /^(batch|projects|project\/\d+|presets|brands)$/.test(hash.slice(6)) ? 'brand/batch' : 'tools';
   if (section==='privacy') active='account';
-  if (section==='setup'||section==='invite') active='team';
   $$('[data-nav]').forEach(link => {
     link.classList.toggle('active',link.dataset.nav===active);
     if (link.dataset.nav===active) link.setAttribute('aria-current','page');
@@ -269,20 +157,19 @@ function syncWorkspaceRoute(hash) {
   if (popover) popover.open = false;
 }
 function renderShell() {
-  const role = state.account.is_owner ? 'Owner' : state.user.role === 'admin' ? 'Administrator' : state.workspace?.organization ? workspaceRole(state.workspace.organization.current_role) : 'Creator';
+  const role = state.account.is_owner ? 'Owner' : state.user.role === 'admin' ? 'Administrator' : 'Creator';
   const groups = state.user.role === 'admin' ? studioSections : studioSections.slice(0,2);
   const links = groups.map(([name, rows]) => `<div class="rail-group"><p>${name}</p>${rows.map(([route,icon,title]) => `<a class="nav-item" data-nav="${route}" href="#${route}">${studioIcon(icon)}<span>${title}</span></a>`).join('')}</div>`).join('');
   $('#app').innerHTML = `<div class="shell studio-shell">
     <a class="studio-skip" href="#main">Skip to content</a><button type="button" id="studio-scrim" class="studio-scrim" aria-label="Close navigation" tabindex="-1" hidden></button>
     <aside class="sidebar studio-rail" id="studio-rail" aria-label="Studio navigation">
       <div class="rail-mast"><a class="studio-wordmark" href="#home" aria-label="${esc(studioProductName())} home">${studioLockup()}</a><button type="button" class="rail-close" id="rail-close" aria-label="Close menu">×</button></div>
-      <div id="rail-workspace-identity">${workspaceIdentityMarkup()}</div>
-      <nav aria-label="Main navigation">${links}${state.account.is_owner?`<div class="rail-group"><p>SAAS OWNER</p><a class="nav-item" href="#admin/saas/overview">${studioIcon('admin')}<span>Owner workspace</span></a></div>`:''}</nav>
+      <nav aria-label="Main navigation">${links}</nav>
       <div class="rail-profile"><a href="#account" data-nav="account" class="profile-link"><span class="profile-initial">${esc(state.user.name.trim().slice(0,1).toUpperCase())}</span><span><strong>${esc(state.user.name)}</strong><small>${role} account</small></span></a><button type="button" id="signout" class="icon-only" aria-label="Sign out" title="Sign out">${studioIcon('exit')}</button></div>
     </aside>
     <section class="content studio-content">
       <header class="topbar studio-bar"><div class="bar-path"><button type="button" id="studio-menu" class="icon-only" aria-label="Open studio menu" aria-expanded="false" aria-controls="studio-rail">${studioIcon('menu')}</button><span class="bar-brand">Studio</span><a class="mobile-product-link" href="#home" aria-label="${esc(studioProductName())} home">${studioLockup()}</a><span class="path-divider" aria-hidden="true">/</span><span id="page-label">Workspace</span></div>
-        <div class="bar-utilities"><span data-theme-picker></span><span id="worker-status"></span><details class="usage-menu" id="usage-menu"><summary><span id="allowance-label">Video usage</span></summary><div id="usage-summary" class="usage-summary" aria-label="Video usage"></div></details>
+        <div class="bar-utilities"><span id="worker-status"></span><details class="usage-menu" id="usage-menu"><summary><span id="allowance-label">Video usage</span></summary><div id="usage-summary" class="usage-summary" aria-label="Video usage"></div></details>
         <button type="button" id="inbox-button" class="inbox-button" aria-label="Notifications" title="Notifications">${studioIcon('updates')}<span id="notification-count" class="inbox-count" hidden></span></button></div>
       </header><main id="main" tabindex="-1"></main>
     </section></div>`;
@@ -307,11 +194,10 @@ function renderShell() {
     await legacy('logout',{});history.replaceState(null,'','#login');await init();
   }));
   on('#inbox-button','click',()=>navigate('notifications'));
-  worker(state.worker,state.engines); updateUsage(); void refreshExperience().catch(()=>{});
+  worker(state.worker); updateUsage(); void refreshExperience().catch(()=>{});
 }
 function navigate(hash){if(uploading||dirty){toast(uploading?'Wait for uploads to finish.':'Save your changes before leaving.',true);return;}location.hash=hash;}
 async function route(){
-  if(auth.user&&(auth.password_change_required||auth.user.password_change_required||state?.password_change_required))return renderTemporaryPassword();
   if (cleanedPreview && $('#cleaned-player').open) $('#cleaned-player').close();
   if(!auth.user){const hash=location.hash.slice(1);if(hash.startsWith('verify/')||hash.startsWith('reset/'))return renderTokenPage(hash);return renderAuth(hash==='signup'?'register':'login');}
   const hash=location.hash.slice(1)||'home';
@@ -330,9 +216,9 @@ async function route(){
   if(view==='home'){state=await api('bootstrap');updateUsage();return renderHome();}
   if(view==='notifications')return renderNotifications();if(view==='support')return renderSupport();if(view==='operations')return renderOperations();
   if(view==='workflows')return renderWorkflows();if(view==='timeline')return renderTimeline();if(view==='recovery')return renderRecovery();if(view==='privacy')return renderPrivacy();
-  if(view==='setup')return renderWorkspaceSetup();
+  if(view==='email-settings')return renderR02EmailSettings();
   if(view==='downloads')return renderDownloads();if(view==='presets')return renderPresets();if(view==='team')return renderTeam();if(view==='billing')return renderBilling();if(view==='account')return renderAccount();if(view==='admin')return renderAdmin();
-  if(view==='invite')return renderWorkspaceInvitation(hash.split('/')[1]);
+  if(view==='invite'){modal('Join this organization?','<p>Your files stay private. Your account will use the organization’s shared subscription allowance.</p>','Accept invitation',async()=>{await api('invitation.accept',{token:hash.split('/')[1]});location.hash='team';});return;}
   location.hash='home';
 }
 function dropHTML(id='files-input') {
@@ -384,7 +270,7 @@ function renderHome() {
   }).join('');
   const welcome=studioWelcomeCopy();
   $('#main').innerHTML = `<section class="workspace-desk"><div class="desk-photo"><div class="desk-caption"><span class="desk-kicker">Photo & video workspace</span><h1>${esc(welcome.studio_home_title)} <i>${esc(welcome.studio_home_accent)}</i></h1><p>${esc(welcome.studio_home_description)}</p></div></div>
-    <div class="desk-intake">${dropHTML('new-files')}<p>Multiple files · Up to 2 GB per file</p><button type="button" class="desk-sample" id="try-studio-sample">Try a sample image</button></div></section>
+    <div class="desk-intake">${dropHTML('new-files')}<p>Multiple files · Up to 2 GB per file</p><button type="button" class="desk-sample" id="try-studio-sample">Try a sample file</button></div></section>
     <nav class="desk-shortcuts" aria-label="Creative tools">
       ${[['brand/batch','brand','Add watermarks','Place your logo across a batch'],['brand/premium/captions','captions','Create subtitles','Transcribe and edit captions'],['brand/reviews','reviews','Review projects','Collect feedback on your work']].map(([href,icon,label,detail])=>`<a href="#${href}"><span class="shortcut-icon">${studioIcon(icon)}</span><span><strong>${label}</strong><small>${detail}</small></span>${studioIcon('chevron')}</a>`).join('')}
     </nav>
@@ -395,32 +281,20 @@ function renderHome() {
   on('#try-studio-sample','click',()=>act(startStudioSample));
   on('#new-empty','click',()=>modal('Name your batch',field('Batch name','name','','text','maxlength="150" required'),'Create batch',async d=>{const r=await legacy('batch.create',d);location.hash='batch/'+r.id;}));
 }
-async function loadBatch(id){if ($('#page-label')) syncWorkspaceRoute(routeHash||'batch/'+id);batchFeedback=null;const data=await api('batch',undefined,'&id='+id);batch=data.batch;files=data.files;jobs=data.jobs;selected=files.find(f=>f.kind&&!f.expired_at)?.id||null;checked=new Set(files.filter(f=>f.kind&&!f.expired_at).map(f=>f.id));dirty=false;step=files.length?3:1;comparison='original';renderBatch();worker(data.worker,data.engines||state.engines);}
+async function loadBatch(id){if ($('#page-label')) syncWorkspaceRoute(routeHash||'batch/'+id);batchFeedback=null;const data=await api('batch',undefined,'&id='+id);batch=data.batch;files=data.files;jobs=data.jobs;selected=files.find(f=>f.kind&&!f.expired_at)?.id||null;checked=new Set(files.filter(f=>f.kind&&!f.expired_at).map(f=>f.id));dirty=false;step=files.length?3:1;comparison='original';renderBatch();worker(data.worker);}
 let uploadIssues = [];
-const uploadStageLabels={prepare:'Before upload',start:'Starting upload',transfer:'Transferring file',validation:'Validating file',processing:'Starting processing',status:'Refreshing batch status'};
-function addUploadIssue(context,error,advice){
-  uploadIssues.push({batch:context.batch,name:context.name,stage:context.stage,mediaId:context.mediaId||null,fileStatus:context.fileStatus||'',message:error.message||'The request could not be completed.',action:error.action||'',status:Number(error.status)||0,advice});
-}
 function uploadIssuesHTML() {
   const issues = uploadIssues.filter(issue => issue.batch === batch.id);
   if (!issues.length) return '';
   return '<section class="upload-issues" role="status"><strong>Some files need attention</strong>' +
-    issues.map(issue => '<p><strong>' + esc(issue.name) + '</strong> · ' + esc(uploadStageLabels[issue.stage]||'Upload') + '<br>' + esc(issue.message) +
-      (issue.advice?'<br>'+esc(issue.advice):'')+'</p>'+
-      (issue.action||issue.mediaId?'<details><summary>Request details</summary><p class="note">'+
-        [issue.action,issue.status?'HTTP '+issue.status:issue.action?'No HTTP response':'',issue.mediaId?'File ID '+issue.mediaId:'',issue.fileStatus?'Saved status: '+issue.fileStatus:''].filter(Boolean).map(esc).join(' · ')+'</p></details>':'')).join('') + '</section>';
-}
-function renderUploadIssuePanel(){
-  const host=$('#upload-issues');if(!host)return;
-  const markup=uploadIssuesHTML();
-  if(host.uploadIssueMarkup!==markup){host.innerHTML=markup;host.uploadIssueMarkup=markup;}
+    issues.map(issue => '<p>' + esc(issue.name) + ' · ' + esc(issue.message) + '</p>').join('') +
+    '<p>Choose the same files again to resume an interrupted upload.</p></section>';
 }
 function renderBatch(){
   const back = step === 2 || step === 4 ? '<button class="quiet small" id="back-to-results">Back to batch results</button>' : '';
   $('#main').innerHTML = `<a href="#home" class="button quiet back-button">All batches</a>
     ${heading(batch.name, 'Each file gets its own automatic watermark detection, cleanup and video care.', '<button class="quiet danger small" id="delete-batch">Delete batch</button>')}
-    ${back}<div id="queue-banner"></div><div id="worker-warning"></div><div id="upload-issues"></div><div id="step-body"></div>`;
-  renderUploadIssuePanel();
+    ${back}<div id="queue-banner"></div><div id="worker-warning"></div>${uploadIssuesHTML()}<div id="step-body"></div>`;
   on('#back-to-results', 'click', () => {
     if (dirty) return toast('Save your edits before leaving the editor.', true);
     step = 3;
@@ -458,7 +332,7 @@ async function cleanSelected(reprocess){await act(async()=>{if(!checked.size)thr
 function selectedFile(){return files.find(f=>f.id===selected);}
 function videoCareHTML(f){
   const h=f.health;
-  return `<details class="video-care"><summary>Video care <span class="summary-note">Optional repairs</span></summary><div class="details-body stack"><div class="health-report"><div class="row spread"><strong>${h?'Quick check results':'Check playback before you render'}</strong><button id="check-video" class="small">${h?'Check again':'Check video'}</button></div>${h?`<ul>${h.findings.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="note">Scanned ${number(h.scan_seconds)} seconds${h.full_scan?' (full clip)':' from the start'}. This is a timing / decode check, not a visual or lip-sync assessment.</p>`:'<p class="note">Scans the first 30 seconds for decode warnings, uneven timing and possible freezes. Still shots may be intentional.</p>'}</div><div class="repair-options"><label class="repair-option"><input type="checkbox" name="repair_playback" ${options.repair_playback?'checked':''}><span><strong>Smoother playback</strong><small>Normalize frame timing; skip damaged packets where possible.</small></span></label><label class="repair-option"><input type="checkbox" name="repair_audio" ${options.repair_audio?'checked':''}><span><strong>Repair audio timing</strong><small>Resample sound to reduce timestamp drift.</small></span></label><label class="repair-option"><input type="checkbox" name="stabilize_cleanup" ${options.stabilize_cleanup?'checked':''}><span><strong>Steadier watermark cleanup</strong><small>Reduce shimmer in mostly static areas. Slower rendering.</small></span></label><label class="repair-option"><input type="checkbox" name="reduce_flicker" ${options.reduce_flicker?'checked':''}><span><strong>Reduce brightness flicker</strong><small>Smooth brightness changes across the whole clip.</small></span></label></div><details><summary>Sound early or late?</summary><div class="details-body">${field('Audio adjustment (milliseconds)','audio_offset_ms',options.audio_offset_ms,'number','min="-5000" max="5000" step="50"')}<p class="note">Positive delays sound; negative brings it earlier. Try 100 ms steps, then listen to the preview. Audio repair exports AAC.</p></div></details><p class="note">Missing footage and existing blur cannot be reconstructed. Flicker reduction can change intentional lighting effects; check moving scenes for trails.</p></div></details>`;
+  return `<details class="video-care"><summary>Video care <span class="summary-note">Automatic timing repair + optional refinements</span></summary><div class="details-body stack"><div class="health-report"><div class="row spread"><strong>${h?'Quick check results':'Check playback before you render'}</strong><button id="check-video" class="small">${h?'Check again':'Check video'}</button></div>${h?`<ul>${h.findings.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="note">Scanned ${number(h.scan_seconds)} seconds${h.full_scan?' (full clip)':' from the start'}. This is a timing / decode check, not a visual or lip-sync assessment.</p>`:'<p class="note">Scans the first 30 seconds for decode warnings, uneven timing and possible freezes. Still shots may be intentional.</p>'}</div><div class="repair-options"><label class="repair-option"><input type="checkbox" name="repair_playback" checked disabled><span><strong>Smoother playback</strong><small>Always on: normalize frame timing and skip damaged packets where possible.</small></span></label><label class="repair-option"><input type="checkbox" name="repair_audio" checked disabled><span><strong>Repair audio timing</strong><small>Always on for unmuted videos: resample sound to reduce timestamp drift.</small></span></label><label class="repair-option"><input type="checkbox" name="stabilize_cleanup" ${options.stabilize_cleanup?'checked':''}><span><strong>Steadier watermark cleanup</strong><small>Reduce shimmer in mostly static areas. Slower rendering.</small></span></label><label class="repair-option"><input type="checkbox" name="reduce_flicker" ${options.reduce_flicker?'checked':''}><span><strong>Reduce brightness flicker</strong><small>Applied automatically when the initial health scan detects flicker; enable here to force it.</small></span></label></div><details><summary>Sound early or late?</summary><div class="details-body">${field('Audio adjustment (milliseconds)','audio_offset_ms',options.audio_offset_ms,'number','min="-5000" max="5000" step="50"')}<p class="note">Positive delays sound; negative brings it earlier. Try 100 ms steps, then listen to the preview. Audio repair exports AAC.</p></div></details><p class="note">Missing footage and existing blur cannot be reconstructed. Flicker reduction can change intentional lighting effects; check moving scenes for trails.</p></div></details>`;
 }
 function renderEditor(){
   const f=selectedFile();if(!f||!f.kind||f.expired_at){$('#editor').innerHTML=`<div class="empty" style="border:0"><div class="empty-icon">▧</div><h3>${f?.expired_at?'This video has expired':'Choose a file to review'}</h3><p>${f?.expired_at?'The older video was removed automatically. Upload it again if you need another copy.':'Choose a file from the list. You can resume an incomplete upload by selecting the same file again.'}</p>${f?'<button id="remove-file" class="danger">Remove file record</button>':''}</div>`;wireRemove();return;}
@@ -731,12 +605,9 @@ function renderJobSummary(){const el=$('#result-jobs');if(!el)return;const activ
     j.status==='failed' && files.some(f => f.id===j.media_id && f.status==='failed') &&
     !jobs.some(later => later.media_id===j.media_id && later.type===j.type && later.id>j.id)
   ));el.innerHTML=active.length?`<div class="panel"><div class="panel-body job-list">${active.map(j=>`<div class="job-row"><div><strong class="small">${esc(files.find(f=>f.id===j.media_id)?.name||j.type)}</strong><p class="note">${esc(j.type)} · ${esc(j.retry_reason||j.error||j.status)}${j.available_at?' · Retry at '+niceDate(j.available_at):''}</p></div><span class="badge ${j.status}">${esc(j.status)}</span></div>`).join('')}</div></div>`:'';}
-async function refreshBatch(snapshot=null){
+async function refreshBatch(){
   if(!batch||view!=='batch')return;const id=batch.id;const old=selectedFile();const signature=old?JSON.stringify([old.status,old.preview_at,old.detection,old.health,old.tracked,jobs.filter(j=>j.media_id===selected).map(j=>[j.id,j.status])]):'';
-  if(snapshot&&Number(snapshot.batch?.id)!==Number(id))return;
-  const data=snapshot||await api('batch',undefined,'&id='+id);if(!batch||batch.id!==id||view!=='batch')return;files=data.files;jobs=data.jobs;batch=data.batch;state.worker=data.worker;if(data.engines)state.engines=data.engines;if(data.account){state.account=data.account;updateUsage();}worker(data.worker,data.engines||state.engines);if($('#worker-warning'))$('#worker-warning').hidden=data.worker||!files.some(f=>['queued','processing'].includes(f.status));
-  uploadIssues=uploadIssues.filter(issue=>issue.batch!==id || (issue.stage!=='status' && !(issue.mediaId && ['validation','processing'].includes(issue.stage) && files.some(file=>Number(file.id)===Number(issue.mediaId)&&['queued','processing','done'].includes(file.status)))));
-  renderUploadIssuePanel();
+  const data=await api('batch',undefined,'&id='+id);if(!batch||batch.id!==id||view!=='batch')return;files=data.files;jobs=data.jobs;batch=data.batch;state.worker=data.worker;if(data.account){state.account=data.account;updateUsage();}worker(data.worker);if($('#worker-warning'))$('#worker-warning').hidden=data.worker||!files.some(f=>['queued','processing'].includes(f.status));
   if(!files.some(f=>f.id===selected))selected=files.find(f=>f.kind&&!f.expired_at)?.id||files[0]?.id||null;const f=selectedFile();const next=f?JSON.stringify([f.status,f.preview_at,f.detection,f.health,f.tracked,jobs.filter(j=>j.media_id===selected).map(j=>[j.id,j.status])]):'';
   checked=new Set([...checked].filter(id=>files.some(f=>f.id===id&&!f.expired_at)));
   if(step===1){renderFileList('#file-list',false);if($('#next-review'))$('#next-review').disabled=uploading||!files.some(f=>f.kind);}
@@ -744,121 +615,18 @@ async function refreshBatch(snapshot=null){
   if(step===3){if(resultState!==resultSignature())renderResultStep();else{updateLiveView();renderJobSummary();}}
 }
 async function uploadFiles(incoming){
-  if(uploading)throw new Error('An upload is already in progress.');
-  if(!incoming.length)return;
-  const batchId=batch.id;
-  const added=incoming.filter(f=>!files.some(m=>m.status==='uploading'&&m.name===f.name&&m.expected_bytes===f.size)).length;
-  if(added+files.length>100)throw new Error('Use at most 100 files in one batch.');
-  uploadIssues=uploadIssues.filter(issue=>issue.batch!==batchId||!incoming.some(file=>file.name===issue.name));
-  uploading=true;step=1;renderBatch();$('#files-input').disabled=true;$('#next-review').disabled=true;
-  let failed=0,opened=false,statusAuthError=null;
-  const successful=[];
-  const refresh=async snapshot=>{
-    try{await refreshBatch(snapshot);}
-    catch(error){
-      uploadIssues=uploadIssues.filter(issue=>issue.batch!==batchId||issue.stage!=='status');
-      addUploadIssue({batch:batchId,name:'Batch status',stage:'status'},error,successful.length
-        ? 'Your completed uploads are saved. Refresh or reopen this batch to see their current processing status; do not upload another copy.'
-        : 'Refresh or reopen this batch to check the saved file status before selecting a file again.');
-      if([401,428].includes(error.status))statusAuthError=error;
+  if(uploading)throw new Error('An upload is already in progress.');if(!incoming.length)return;const added=incoming.filter(f=>!files.some(m=>m.status==='uploading'&&m.name===f.name&&m.expected_bytes===f.size)).length;if(added+files.length>100)throw new Error('Use at most 100 files in one batch.');uploadIssues = uploadIssues.filter(issue => issue.batch !== batch.id || !incoming.some(file => file.name === issue.name));
+  uploading=true;step=1;renderBatch();const input=$('#files-input');input.disabled=true;$('#next-review').disabled=true;let failed=0;const successful=[];
+  try{await api('batch.uploading',{id:batch.id,active:true});for(let i=0;i<incoming.length;i++){const file=incoming[i];const report=(offset,label='Uploading')=>{$('#upload-progress').innerHTML=`<strong>${label} ${i+1} of ${incoming.length}</strong><br>${esc(file.name)} · ${Math.round(offset/file.size*100)}%<div class="progress-track" style="margin-top:8px"><div class="progress-fill" style="width:${Math.min(100,offset/file.size*100)}%"></div></div>`;};
+      try{if(file.size>2147483648)throw new Error('Maximum file size is 2 GB.');const identity=await fileIdentity(file);let r=await legacy('upload.start',{batch:batch.id,name:file.name,size:file.size,identity});if(r.offset>0&&!await verifyUploadPrefix(file,r.pieces)){toast('Saved bytes differ from this file. Starting a separate upload.');r=await legacy('upload.start',{batch:batch.id,name:file.name,size:file.size,identity,restart:true});}await resumeManifest(r.id,{batch:batch.id,name:file.name,size:file.size,identity});let offset=r.offset;report(offset);
+        while(offset<file.size){let sent=false;for(let retry=0;retry<3&&!sent;retry++){try{const chunk=file.slice(offset,offset+4194304);const response=await fetch('api.php?action=upload.chunk&id='+r.id,{method:'POST',headers:{'X-CSRF-Token':auth.csrf,'X-Upload-Offset':String(offset),'Content-Type':'application/octet-stream'},body:chunk});let body;try{body=await response.json();}catch{throw new Error('The server could not receive this upload. Choose the file again to resume.');}if(!response.ok)throw new Error(body.error||'The upload could not be completed.');offset=body.offset;sent=true;}catch(error){if(retry===2)throw error;await new Promise(resolve=>setTimeout(resolve,600));const position=await legacy('upload.offset',undefined,'&id='+r.id);offset=position.offset;if(offset>=file.size)sent=true;}}report(offset);}
+        report(file.size,'Validating');await legacy('upload.finish',{id:r.id,automatic:true});await resumeManifest(r.id,null);successful.push(r.id);checked.add(r.id);await refreshBatch();
+      }catch(error){failed++;uploadIssues.push({batch:batch.id, name:file.name, message:error.message});toast(file.name+': '+error.message,true);}
     }
-  };
-  try{
-    await api('batch.uploading',{id:batchId,active:true});opened=true;
-    for(let i=0;i<incoming.length;i++){
-      const file=incoming[i];
-      const context={batch:batchId,name:file.name,stage:'prepare',mediaId:null,fileStatus:''};
-      let offset=0,uploaded=false,snapshot=null;
-      const report=(position,label='Uploading')=>{
-        const el=$('#upload-progress');if(!el||batch?.id!==batchId||view!=='batch')return;
-        const percent=file.size?Math.min(100,Math.round(position/file.size*100)):0;
-        el.innerHTML=`<strong>${label} ${i+1} of ${incoming.length}</strong><br>${esc(file.name)} · ${percent}%<div class="progress-track" style="margin-top:8px"><div class="progress-fill" style="width:${percent}%"></div></div>`;
-      };
-      try{
-        if(file.size>2147483648)throw new Error('Maximum file size is 2 GB.');
-        const identity=await fileIdentity(file);
-        context.stage='start';
-        let r=await legacy('upload.start',{batch:batchId,name:file.name,size:file.size,identity});
-        context.mediaId=r.id;
-        if(r.offset>0&&!await verifyUploadPrefix(file,r.pieces)){
-          toast('Saved bytes differ from this file. Starting a separate upload.');
-          r=await legacy('upload.start',{batch:batchId,name:file.name,size:file.size,identity,restart:true});context.mediaId=r.id;
-        }
-        await resumeManifest(r.id,{batch:batchId,name:file.name,size:file.size,identity});
-        offset=r.offset;context.stage='transfer';report(offset);
-        while(offset<file.size){
-          let sent=false;
-          for(let retry=0;retry<3&&!sent;retry++){
-            try{
-              const chunk=file.slice(offset,offset+4194304);
-              let response;try{response=await fetch('api.php?action=upload.chunk&id='+r.id,{method:'POST',headers:{'X-CSRF-Token':auth.csrf,'X-Upload-Offset':String(offset),'Content-Type':'application/octet-stream'},body:chunk});}catch(error){throw requestError(error.message||'The server could not be reached.','api.php','upload.chunk');}
-              let body;try{body=await response.json();}catch{throw requestError('The server returned an unreadable upload response.','api.php','upload.chunk',response.status);}
-              if(!response.ok)throw requestError(body.error||'The file transfer could not be completed.','api.php','upload.chunk',response.status);
-              offset=body.offset;sent=true;
-            }catch(error){
-              if(retry===2||[401,428].includes(error.status))throw error;
-              await new Promise(resolve=>setTimeout(resolve,600));
-              const position=await legacy('upload.offset',undefined,'&id='+r.id);
-              offset=position.offset;if(offset>=file.size)sent=true;
-            }
-          }
-          report(offset);
-        }
-        context.stage='validation';report(file.size,'Validating');
-        await legacy('upload.finish',{id:r.id,automatic:true});uploaded=true;
-      }catch(error){
-        if([401,428].includes(error.status))throw error;
-        if(context.stage==='validation'&&context.mediaId){
-          // A failed response can follow a successful commit or queue operation.
-          // Read the file state once; never retry upload.finish automatically.
-          let confirmedFile=null;
-          try{snapshot=await api('batch',undefined,'&id='+batchId);confirmedFile=snapshot.files.find(item=>Number(item.id)===Number(context.mediaId));context.fileStatus=confirmedFile?.status||'';}catch{}
-          uploaded=['ready','queued','processing','done'].includes(context.fileStatus);
-          if(uploaded){
-            if(context.fileStatus==='ready'&&!confirmedFile?.auto_wait_until){
-              context.stage='processing';
-              addUploadIssue(context,error,'Your file is uploaded and validated. Resolve the error above, then use Process all files in this batch to start processing. Do not upload another copy.');
-              toast(file.name+': uploaded; processing needs attention.',true);
-            }
-          }else{
-            const advice=context.fileStatus==='uploading'&&offset>=file.size
-              ? 'The transfer reached 100%, but validation did not finish. Resolve the error above, then choose this same file in this batch to retry validation using the saved upload.'
-              : context.fileStatus==='failed'
-                ? 'The server could not validate this file. Check the error and its batch status before selecting the file again.'
-                : 'The server could not confirm whether this file was saved. Refresh or reopen this batch before selecting it again to avoid creating another copy.';
-            addUploadIssue(context,error,advice);
-          }
-        }else{
-          const advice=context.stage==='transfer'
-            ? 'Resolve the error above and check this batch. If the file is still uploading, choose the same file to resume from the last saved position.'
-            : 'File transfer did not start. Resolve the error above and refresh this batch before selecting the file again.';
-          addUploadIssue(context,error,advice);
-        }
-        if(!uploaded){failed++;toast(file.name+': '+error.message,true);}
-      }
-      if(uploaded){
-        await resumeManifest(context.mediaId,null);
-        successful.push(context.mediaId);checked.add(context.mediaId);
-        // Refresh errors must not turn a confirmed upload into a failed upload.
-        await refresh(snapshot);
-      }
-    }
-  }catch(error){
-    if(!opened){failed=incoming.length;addUploadIssue({batch:batchId,name:'Batch upload',stage:'start'},error,'The batch could not be prepared and file transfer did not start. Resolve the error above, then try again.');}
-    throw error;
-  }finally{
-    await api('batch.uploading',{id:batchId,active:false}).catch(()=>{});
-    uploading=false;
-    if($('#files-input'))$('#files-input').disabled=false;
-    await refresh();
-    if(batch?.id===batchId&&view==='batch'){
-      if(successful.length)step=3;
-      renderBatch();
-      if($('#next-review'))$('#next-review').disabled=!files.some(f=>f.kind);
-      if($('#upload-progress'))$('#upload-progress').textContent=failed?`${successful.length} uploaded; ${failed} need attention. See the details above.`:`${successful.length} files uploaded. Processing status is shown below.`;
-    }
-    if(statusAuthError)throw statusAuthError;
-  }
+
+  }finally{await api('batch.uploading',{id:batch.id,active:false}).catch(()=>{});uploading=false;if($('#files-input'))$('#files-input').disabled=false;await refreshBatch();if($('#next-review'))$('#next-review').disabled=!files.some(f=>f.kind);}
+  if($('#upload-progress'))$('#upload-progress').textContent=failed?`${successful.length} uploaded; ${failed} failed. Select an interrupted file again to resume.`:`${successful.length} files uploaded. Processing status is shown below.`;
+  if(successful.length)step=3;renderBatch();
 }
 window.addEventListener('hashchange',()=>act(route));window.addEventListener('beforeunload',e=>{if(uploading||dirty){e.preventDefault();e.returnValue='';}});
 setInterval(async()=>{if(polling||uploading||!auth.user||view!=='batch')return;polling=true;try{await refreshBatch();}catch(e){if(e.status===401){auth.user=null;await init();}else if($('#worker-status'))$('#worker-status').textContent='Reconnecting…';}finally{polling=false;}},900);

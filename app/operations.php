@@ -4,34 +4,18 @@ require_once __DIR__.'/product.php';
 require_once __DIR__.'/unified-db.php';
 require_once __DIR__.'/privacy-v9.php';
 require_once __DIR__.'/finish-data-upgrade.php';
-function backup_tables():array{return ['settings','plans','users','organizations','invitations','presets','batches','media','usage_counters','usage_reservations','subscriptions','webhook_events','audit_log','watched_folders','watched_imports','notifications','support_tickets','support_messages','billing_invoices',...array_map(fn($t)=>'brand_'.$t,brand_tables()),'suite_accounts','suite_transfers','suite_video_lifecycle','workflows','workflow_runs','account_requests','processing_attempts','ownership_transfers',...(privacy_has_billing_changes()?['billing_changes']:[]),...((int)setting('saas_schema_version',0)>=1?['saas_grants']:[]),...((int)setting('cloud_storage_schema_version',0)>=1?['cloud_storage_profiles','cloud_storage_objects']:[])];}
+function backup_tables():array{return ['settings','plans','users','organizations','invitations','presets','batches','media','usage_counters','usage_reservations','subscriptions','webhook_events','audit_log','watched_folders','watched_imports','notifications','support_tickets','support_messages','billing_invoices',...array_map(fn($t)=>'brand_'.$t,brand_tables()),'suite_accounts','suite_transfers','suite_video_lifecycle','workflows','workflow_runs','account_requests','processing_attempts','ownership_transfers',...(privacy_has_billing_changes()?['billing_changes']:[])];}
 function backup_media_roots():array{return ['media/uploads'=>ROOT.'/storage/uploads','media/outputs'=>ROOT.'/storage/outputs','media/thumbs'=>ROOT.'/storage/thumbs','media/previews'=>ROOT.'/storage/previews','brand/uploads'=>ROOT.'/modules/brand/storage/uploads','brand/exports'=>ROOT.'/modules/brand/storage/exports'];}
-function suite_backup_guard(callable $operation):array {
-    require_once __DIR__.'/cloud-storage.php';
-    $lock=(string)sql("SELECT CONCAT(DATABASE(),'_suite_media')")->fetchColumn();
-    if((int)sql('SELECT GET_LOCK(?,5)',[$lock])->fetchColumn()!==1)fail('The studio is busy. Retry the backup shortly.',409);
-    $cloudLock=cloud_storage_lock_name();$cloudHeld=false;$maintenanceLock=account_maintenance_lock_name();$maintenanceHeld=false;
+function suite_backup_guard(callable $operation):array{
+    $lock=(string)sql("SELECT CONCAT(DATABASE(),'_suite_media')")->fetchColumn();if((int)sql('SELECT GET_LOCK(?,5)',[$lock])->fetchColumn()!==1)fail('The studio is busy. Retry the backup shortly.',409);
     $marker=ROOT.'/storage/maintenance';$owned=!is_file($marker);
-    try {
-        $cloudHeld=(int)sql('SELECT GET_LOCK(?,5)',[$cloudLock])->fetchColumn()===1;
-        if(!$cloudHeld)fail('Wait for the active cloud transfer to finish before backing up or restoring.',409);
-        $maintenanceHeld=(int)sql('SELECT GET_LOCK(?,5)',[$maintenanceLock])->fetchColumn()===1;
-        if(!$maintenanceHeld)fail('Account maintenance is busy. Retry the backup shortly.',409);
-        privacy_no_erasure_in_progress();
-        if((int)sql("SELECT (SELECT COUNT(*) FROM jobs WHERE status='running' AND type NOT IN ('backup','restore'))+(SELECT COUNT(*) FROM brand_jobs WHERE status='processing')+(SELECT COUNT(*) FROM brand_studio_tasks WHERE status='processing')")->fetchColumn())fail('Wait for active video processing and background tasks to finish before backing up or restoring.',409);
-        if($owned)file_put_contents($marker,'The studio is creating or restoring a backup. Please retry shortly.');
-        return $operation();
-    }finally{
-        if($owned)@unlink($marker);
-        if($maintenanceHeld)sql('SELECT RELEASE_LOCK(?)',[$maintenanceLock]);
-        if($cloudHeld)sql('SELECT RELEASE_LOCK(?)',[$cloudLock]);
-        sql('SELECT RELEASE_LOCK(?)',[$lock]);
-    }
+    try{privacy_no_erasure_in_progress();if((int)sql("SELECT COUNT(*) FROM brand_jobs WHERE status='processing'")->fetchColumn()||(int)sql("SELECT COUNT(*) FROM brand_studio_tasks WHERE status='processing'")->fetchColumn())fail('Wait for active branding exports and background tasks to finish before backing up or restoring.',409);if($owned)file_put_contents($marker,'The studio is creating or restoring a backup. Please retry shortly.');return $operation();}
+    finally{if($owned)@unlink($marker);sql('SELECT RELEASE_LOCK(?)',[$lock]);}
 }
 function create_backup(int $uid,bool $withMedia,?callable $tick=null):array{return suite_backup_guard(fn()=>create_backup_contents($uid,$withMedia,$tick));}
 function create_backup_contents(int $uid,bool $withMedia,?callable $tick=null):array{
     $token=bin2hex(random_bytes(16));$manifest=ROOT.'/storage/tmp/'.$token.'.manifest.json';$dumpfile=ROOT.'/storage/tmp/'.$token.'.database.json';$target=ROOT.'/storage/backups/'.$token.'.zip';
-    $dump=['format'=>'watermark-remover','version'=>9,'privacy_generation'=>erasure_generation(),'created_at'=>gmdate(DATE_ATOM),'with_media'=>$withMedia,'tables'=>[]];
+    $dump=['format'=>'watermark-remover','version'=>8,'privacy_generation'=>erasure_generation(),'created_at'=>gmdate(DATE_ATOM),'with_media'=>$withMedia,'tables'=>[]];
     db()->beginTransaction();try{foreach(backup_tables()as $table)$dump['tables'][$table]=sql('SELECT * FROM `'.$table.'`')->fetchAll();db()->commit();}catch(Throwable $e){db()->rollBack();throw $e;}
     file_put_contents($dumpfile,json_encode($dump,JSON_THROW_ON_ERROR));$entries=[['path'=>$dumpfile,'name'=>'database.json'],['path'=>ROOT.'/config/app.key','name'=>'app.key'],['path'=>ROOT.'/modules/brand/config/auth.key','name'=>'brand.key']];
     if($withMedia)foreach(backup_media_roots()as $prefix=>$directory)foreach(glob($directory.'/*')?:[]as $file)if(is_file($file)&&!is_link($file)&&preg_match(str_starts_with($prefix,'brand/')?'/^[a-zA-Z0-9_.-]+$/D':'/^[a-f0-9]{32}\.(media|mp4|png|jpg|cleaned\.jpg)$/D',basename($file)))$entries[]=['path'=>$file,'name'=>$prefix.'/'.basename($file)];
@@ -39,32 +23,29 @@ function create_backup_contents(int $uid,bool $withMedia,?callable $tick=null):a
 }
 function restore_backup(int $uid,int $id):array{return suite_backup_guard(fn()=>restore_backup_contents($uid,$id));}
 function restore_backup_contents(int $uid,int $id):array{
-    $restoreTables=backup_tables();
     $backup=sql('SELECT * FROM backups WHERE id=?',[$id])->fetch();if(!$backup)fail('Backup not found.',404);
     $staging=ROOT.'/storage/tmp/restore-'.bin2hex(random_bytes(12));mkdir($staging,0700,true);
     $marker=ROOT.'/storage/maintenance';$oldKey=file_get_contents(ROOT.'/config/app.key');$oldBrandKey=file_get_contents(ROOT.'/modules/brand/config/auth.key');$undo=[];
     try{
         run_process([cfg('python'),ROOT.'/bin/backup_extract.py',ROOT.'/storage/backups/'.$backup['token'].'.zip',$staging],1800);
         $dump=json_decode(file_get_contents($staging.'/database.json'),true,512,JSON_THROW_ON_ERROR);
-        if(($dump['format']??'')!=='watermark-remover'||!in_array($dump['version']??0,[2,3,4,5,6,7,8,9],true))fail('This is not a compatible application backup.');
-        if($dump['version']<9)fail('This backup predates the SaaS and cloud storage update. Restore it into its matching previous installation, then run the current upgrade.');
+        if(($dump['format']??'')!=='watermark-remover'||!in_array($dump['version']??0,[2,3,4,5,6,7,8],true))fail('This is not a compatible application backup.');
+        if($dump['version']<8)fail('This backup predates version 8. Restore it into its matching previous installation first.');
         $brandKey=trim(file_get_contents($staging.'/brand.key'));if(!preg_match('/^[a-f0-9]{64}$/D',$brandKey))fail('Invalid branding encryption key.');
         $key=trim(file_get_contents($staging.'/app.key'));if(!preg_match('/^[a-f0-9]{64}$/',$key))fail('Invalid backup encryption key.');
         if($dump['version']<6)foreach(['notifications','support_tickets','support_messages','billing_invoices']as $newTable)$dump['tables'][$newTable]=[];
         $dump['tables']['billing_changes']??=[];
         check_privacy_backup($dump);
         $dump['tables']['ownership_transfers']??=[];
-        foreach($restoreTables as $table){if(!isset($dump['tables'][$table])||!is_array($dump['tables'][$table]))fail('Incomplete backup: '.$table);$columns=sql('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(PDO::FETCH_COLUMN);foreach($dump['tables'][$table]as $row)if(!is_array($row)||array_diff(array_keys($row),$columns))fail('Unknown columns in backup.');}
-        require_once __DIR__.'/cloud-backup.php';
-        $dump=cloud_backup_prepare_restore($dump,$key);
+        foreach(backup_tables()as $table){if(!isset($dump['tables'][$table])||!is_array($dump['tables'][$table]))fail('Incomplete backup: '.$table);$columns=sql('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(PDO::FETCH_COLUMN);foreach($dump['tables'][$table]as $row)if(!is_array($row)||array_diff(array_keys($row),$columns))fail('Unknown columns in backup.');}
         create_backup($uid,true);file_put_contents($marker,'Restoring a backup. Please try again shortly.');
         // Stage copies for rollback before changing the database.
         foreach(backup_media_roots()as $prefix=>$directory)foreach(glob($staging.'/'.$prefix.'/*')?:[]as $file){$dest=$directory.'/'.basename($file);$previous=null;if(is_file($dest)){$previous=$staging.'/undo-'.count($undo);if(!copy($dest,$previous))throw new RuntimeException('Cannot stage rollback copy.');}$undo[]=[$dest,$previous];if(!copy($file,$dest))throw new RuntimeException('Cannot restore media.');}
         db()->exec('SET FOREIGN_KEY_CHECKS=0');db()->beginTransaction();
         try{
             sql('DELETE FROM jobs');sql('DELETE FROM api_tokens');sql('DELETE FROM account_tokens');sql('DELETE FROM login_attempts');
-            foreach(array_reverse($restoreTables)as $table)db()->exec('DELETE FROM `'.$table.'`');
-            foreach($restoreTables as $table)foreach($dump['tables'][$table]as $row){if(!$row)continue;$columns=array_keys($row);sql('INSERT INTO `'.$table.'` (`'.implode('`,`',$columns).'`) VALUES('.implode(',',array_fill(0,count($row),'?')).')',array_values($row));}
+            foreach(array_reverse(backup_tables())as $table)db()->exec('DELETE FROM `'.$table.'`');
+            foreach(backup_tables()as $table)foreach($dump['tables'][$table]as $row){if(!$row)continue;$columns=array_keys($row);sql('INSERT INTO `'.$table.'` (`'.implode('`,`',$columns).'`) VALUES('.implode(',',array_fill(0,count($row),'?')).')',array_values($row));}
             if($dump['version']<6)foreach(['users','organizations']as $table)db()->exec('UPDATE '.$table.' o SET manual_plan_id=plan_id,manual_plan_until=plan_until'.($table==='organizations'?',manual_seats=seat_limit':'').' WHERE plan_until>UTC_TIMESTAMP() AND NOT EXISTS(SELECT 1 FROM subscriptions s WHERE s.'.($table==='organizations'?'org_id':'user_id').'=o.id AND s.plan_id=o.plan_id AND s.period_end=o.plan_until)');
             sql('UPDATE users SET session_version=session_version+1,mfa_pending=NULL,mfa_pending_until=NULL');sql("UPDATE usage_counters SET reserved=0");sql("UPDATE usage_reservations SET state='released' WHERE state='reserved'");sql("UPDATE media SET status='ready',progress=0 WHERE status IN ('queued','processing')");
             if((int)setting('schema_version',2)<3){put_setting('free_videos',200);put_setting('ip_free_videos',200);put_setting('schema_version',3);}
@@ -108,7 +89,9 @@ function watch_scan():int{
     }catch(Throwable $e){sql('UPDATE watched_folders SET last_scan=UTC_TIMESTAMP(),error=? WHERE id=?',[mb_substr($e->getMessage(),0,500),$folder['id']]);}}
     return $count;
 }
-function account_mail(string $to,string $subject,string $body):void{
+require_once __DIR__.'/r02-mail.php';
+function account_mail(string $to,string $subject,string $body,?int $organizationId=null):void{
+    if($organizationId && r02_scoped_mail($to,$subject,$body,$organizationId))return;
     require_once __DIR__.'/brand-settings.php';
     $name = brand_config(true)['name'];
     $subject = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $name.' | '.$subject);
@@ -128,8 +111,8 @@ function account_mail(string $to,string $subject,string $body):void{
     $offset = 0;
     $length = strlen($message);
     $encryption=(string)setting('smtp_encryption',$port===465?'ssl':'tls');
-    if(!in_array($encryption,['tls','ssl'],true))fail('Choose secure SMTP transport in the owner workspace.');
-    $ch = curl_init(($encryption==='ssl' ? 'smtps://' : 'smtp://').$host.':'.$port);
+    if(!in_array($encryption,['tls','ssl'],true))fail('Choose secure SMTP transport.');
+    $ch = curl_init(($encryption==='ssl'?'smtps://':'smtp://').$host.':'.$port);
     $options = [
         CURLOPT_UPLOAD=>true, CURLOPT_INFILESIZE=>$length,
         CURLOPT_READFUNCTION=>static function($ch,$stream,int $size) use ($message,&$offset): string {
@@ -139,7 +122,7 @@ function account_mail(string $to,string $subject,string $body):void{
         },
         CURLOPT_MAIL_FROM=>$from, CURLOPT_MAIL_RCPT=>[$to],
         CURLOPT_USERPWD=>(string)setting('smtp_user').':'.secret('smtp_password'),
-        CURLOPT_TIMEOUT=>25, CURLOPT_CONNECTTIMEOUT=>10, CURLOPT_RETURNTRANSFER=>true, CURLOPT_USE_SSL=>CURLUSESSL_ALL,
+        CURLOPT_TIMEOUT=>25, CURLOPT_RETURNTRANSFER=>true, CURLOPT_USE_SSL=>CURLUSESSL_ALL,
         CURLOPT_SSL_VERIFYPEER=>true, CURLOPT_SSL_VERIFYHOST=>2,
     ];
     if(cfg('smtp_ca_file'))$options[CURLOPT_CAINFO]=cfg('smtp_ca_file');

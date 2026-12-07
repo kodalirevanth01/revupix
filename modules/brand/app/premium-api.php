@@ -41,23 +41,10 @@ function premium_api(string $action,string $method,array $u):void {
             $item=premium_own($id,$uid);if($item['kind']==='font')fail('Fonts are retained to keep saved captions and brand assets reproducible.');query('DELETE FROM premium_items WHERE id=? AND user_id=?',[$id,$uid]);json_out(['ok'=>true]);
         case 'premium.notifications':query('UPDATE notifications SET read_at=UTC_TIMESTAMP() WHERE user_id=? AND read_at IS NULL',[$uid]);json_out(['ok'=>true]);
         case 'premium.teams':
-            premium_team_schema();
-            $teams=platform_query('SELECT t.*,m.role FROM brand_teams t JOIN brand_team_members m ON m.team_id=t.id WHERE m.user_id=? AND t.archived_at IS NULL AND (t.org_id IS NULL OR EXISTS(SELECT 1 FROM suite_accounts s JOIN users u ON u.id=s.user_id WHERE s.brand_user_id=m.user_id AND u.org_id=t.org_id AND u.active=1))',[$uid])->fetchAll();
-            foreach($teams as &$t){
-                $t['members']=query('SELECT u.id,u.name,u.email,m.role FROM team_members m JOIN users u ON u.id=m.user_id WHERE m.team_id=?',[$t['id']])->fetchAll();
-                $t['publications']=query('SELECT id,publisher_id,folder,name,kind,version,locked,updated_at FROM team_publications WHERE team_id=? AND revoked_at IS NULL ORDER BY folder,name',[$t['id']])->fetchAll();
-            }unset($t);json_out(['teams'=>$teams]);
-        case 'premium.team-create':
-            premium_team_schema();
-            if(platform_query('SELECT u.org_id FROM users u JOIN suite_accounts s ON s.user_id=u.id WHERE s.brand_user_id=? AND u.org_id IS NOT NULL',[$uid])->fetch())fail('Create organization teams from Your team in the main studio. They will appear here for publishing.',409);
-            $name=clean_name((string)($b['name']??''),100);if(trim($name)==='')fail('Enter a team name.');
-            db()->beginTransaction();try{query('INSERT INTO teams(owner_id,name) VALUES(?,?)',[$uid,$name]);$team=(int)db()->lastInsertId();query("INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,'manager')",[$team,$uid]);db()->commit();}catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
-            json_out(['id'=>$team]);
+            $teams=query('SELECT t.*,m.role FROM teams t JOIN team_members m ON m.team_id=t.id WHERE m.user_id=?',[$uid])->fetchAll();foreach($teams as &$t){$t['members']=query('SELECT u.id,u.name,u.email,m.role FROM team_members m JOIN users u ON u.id=m.user_id WHERE m.team_id=?',[$t['id']])->fetchAll();$t['publications']=query('SELECT id,publisher_id,folder,name,kind,version,locked,updated_at FROM team_publications WHERE team_id=? ORDER BY folder,name',[$t['id']])->fetchAll();}json_out(['teams'=>$teams]);
+        case 'premium.team-create':query('INSERT INTO teams(owner_id,name) VALUES(?,?)',[$uid,clean_name($b['name']??'',100)]);$team=(int)db()->lastInsertId();query("INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,'manager')",[$team,$uid]);json_out(['id'=>$team]);
         case 'premium.team-member':
-            $team=premium_team((int)$b['team_id'],$uid,['manager']);
-            if(!empty($team['org_id']))fail('Manage this organization team’s members and roles from Your team in the main studio.',409);
-            $member=unified_brand_member((string)($b['email']??''))??fail('An enabled studio account with that email is required.');$role=$b['role']??'reviewer';if(!in_array($role,['manager','editor','reviewer','remove'],true))fail('Choose a valid team role.');if((int)$member['id']===(int)$team['owner_id']&&$role!=='manager')fail('The team owner must remain a manager.');
-            if($role==='remove'){query('DELETE FROM team_members WHERE team_id=? AND user_id=?',[$team['id'],$member['id']]);query('UPDATE team_publications SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE team_id=? AND publisher_id=?',[$team['id'],$member['id']]);}else query('INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,?) ON DUPLICATE KEY UPDATE role=VALUES(role)',[$team['id'],$member['id'],$role]);json_out(['ok'=>true]);
+            $team=premium_team((int)$b['team_id'],$uid,['manager']);$member=unified_brand_member((string)($b['email']??''))??fail('An enabled studio account with that email is required.');$role=$b['role']??'reviewer';if(!in_array($role,['manager','editor','reviewer','remove'],true))fail('Choose a valid team role.');if((int)$member['id']===(int)$team['owner_id']&&$role!=='manager')fail('The team owner must remain a manager.');if($role==='remove')query('DELETE FROM team_members WHERE team_id=? AND user_id=?',[$team['id'],$member['id']]);else query('INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,?) ON DUPLICATE KEY UPDATE role=VALUES(role)',[$team['id'],$member['id'],$role]);json_out(['ok'=>true]);
         case 'premium.publish':json_out(['id'=>premium_publish($b,$uid)]);
         case 'premium.publication':$p=premium_publication($id,$uid);$assets=[];foreach($p['definition']['asset_ids'] as $aid){$a=own('assets',(int)$aid,(int)$p['publisher_id']);$assets[]=['id'=>$a['id'],'name'=>$a['name'],'kind'=>$a['kind'],'width'=>$a['width'],'height'=>$a['height']];}json_out(['publication'=>$p,'assets'=>$assets]);
         case 'premium.checkout':json_out(premium_checkout($id,$uid));

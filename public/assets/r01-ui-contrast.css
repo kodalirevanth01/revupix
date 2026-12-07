@@ -1,0 +1,165 @@
+/* Revupix R01 UI: pair every UI field foreground with its own background.
+   Loaded after the existing shared theme. Do not apply these rules to watermark
+   layers, image/video canvases, color swatches, range sliders or hidden inputs. */
+:root {
+  --r01-field-bg: #ffffff;
+  --r01-field-text: #23212c;
+  --r01-field-muted: #625d70;
+  --r01-field-border: #82798f;
+  --r01-field-focus: #6940bc;
+  --r01-field-disabled: #edeaf2;
+  --r01-field-select-bg: #5433a0;
+  --r01-field-select-text: #ffffff;
+  --r01-field-error: #9e2345;
+  --r01-field-scheme: light;
+}
+:root[data-revupix-theme="ivory"] {
+  --r01-field-bg: #fffdf8;
+  --r01-field-text: #302c37;
+  --r01-field-muted: #655e6e;
+  --r01-field-border: #85798c;
+  --r01-field-focus: #72509f;
+  --r01-field-disabled: #eee8e0;
+}
+:root[data-revupix-theme="midnight"],
+:root:not([data-revupix-theme]):has(meta[name="revupix-ui-scheme"][content="dark"]) {
+  --r01-field-bg: #241b35;
+  --r01-field-text: #f8f5ff;
+  --r01-field-muted: #c3b9d3;
+  --r01-field-border: #847596;
+  --r01-field-focus: #c5a3ff;
+  --r01-field-disabled: #30283e;
+  --r01-field-select-bg: #d1b9ff;
+  --r01-field-select-text: #24183c;
+  --r01-field-error: #ff9db2;
+  --r01-field-scheme: dark;
+}
+/* The legacy .brand-workspace input rule has greater selector specificity
+   than the shared theme and applies background:#fff. Limit important overrides
+   to the small set of paint properties needed for reliable form contrast. */
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(
+    input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]),
+    textarea, select) {
+  color: var(--r01-field-text) !important;
+  -webkit-text-fill-color: var(--r01-field-text) !important;
+  background-color: var(--r01-field-bg) !important;
+  border-color: var(--r01-field-border) !important;
+  caret-color: var(--r01-field-text);
+  color-scheme: var(--r01-field-scheme);
+  /* A theme change must switch text and background in the same frame. */
+  transition-property: border-color, box-shadow !important;
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(input,textarea)::placeholder {
+  color: var(--r01-field-muted) !important;
+  -webkit-text-fill-color: var(--r01-field-muted) !important;
+  opacity: 1 !important;
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(input,textarea)::selection {
+  color: var(--r01-field-select-text) !important;
+  -webkit-text-fill-color: var(--r01-field-select-text) !important;
+  background: var(--r01-field-select-bg) !important;
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) select :is(option,optgroup) {
+  color: var(--r01-field-text) !important;
+  -webkit-text-fill-color: var(--r01-field-text) !important;
+  background-color: var(--r01-field-bg) !important;
+  color-scheme: var(--r01-field-scheme);
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(
+    input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]),
+    select, textarea):disabled,
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(input:not([type=hidden]):not([type=file]),textarea)[readonly] {
+  color: var(--r01-field-muted) !important;
+  -webkit-text-fill-color: var(--r01-field-muted) !important;
+  background-color: var(--r01-field-disabled) !important;
+  opacity: 1;
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) input[type=file]:not([hidden]) {
+  color: var(--r01-field-text) !important;
+  -webkit-text-fill-color: var(--r01-field-text) !important;
+  color-scheme: var(--r01-field-scheme);
+  background-color: var(--r01-field-bg) !important;
+  border-color: var(--r01-field-border) !important;
+  /* Preserve the invisible dropzone overlay and native file input layout. */
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) input[type=file]::file-selector-button {
+  background: var(--r01-field-disabled);
+  color: var(--r01-field-text);
+  -webkit-text-fill-color: var(--r01-field-text);
+  border: 1px solid var(--r01-field-border);
+  border-radius: 6px;
+  margin-inline-end: .5rem;
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(input,select,textarea,button,a,summary):focus-visible {
+  outline: 3px solid var(--r01-field-focus) !important;
+  outline-offset: 2px;
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(input,textarea):autofill {
+  color: var(--r01-field-text) !important;
+  -webkit-text-fill-color: var(--r01-field-text) !important;
+  box-shadow: 0 0 0 1000px var(--r01-field-bg) inset !important;
+  caret-color: var(--r01-field-text);
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) input:-webkit-autofill {
+  -webkit-text-fill-color: var(--r01-field-text) !important;
+  box-shadow: 0 0 0 1000px var(--r01-field-bg) inset !important;
+  caret-color: var(--r01-field-text);
+}
+html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(input,select,textarea)[aria-invalid=true] {
+  border-color: var(--r01-field-error) !important;
+}
+/* These are editor / knowledge-base chrome surfaces, not the media preview.
+   Leave the media stage, marks, logos, QR plates and export styling unchanged. */
+.brand-workspace .brand-surface :is(.batch-mockup:not(.active),.batch-properties,.export-settings,.kb-tools,.kb-layout nav,.kb-article,.studio-tool-search),
+.brand-workspace :is(dialog .export-settings,dialog .premium-form) {
+  background-color: var(--brand-surface,var(--r01-field-bg));
+  color: var(--brand-on-surface,var(--r01-field-text));
+  border-color: var(--r01-field-border);
+}
+.brand-workspace :is(.batch-properties,.batch-fields,.export-settings,.kb-tools,.kb-article) :is(.field,label,legend,h2,h3,h4) {
+  color: var(--brand-on-surface,var(--r01-field-text));
+}
+.brand-workspace .kb-tools { gap: 12px; align-items: end; flex-wrap: wrap; }
+.brand-workspace .kb-tools label { min-width: 0; }
+.brand-workspace .kb-tools :is(input,select) { max-width: 100%; }
+.brand-workspace .kb-layout nav button {
+  background-color: var(--r01-field-bg);
+  color: var(--r01-field-text);
+  border-color: var(--r01-field-border);
+  transition-property: border-color, box-shadow, transform !important;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.brand-workspace .kb-layout nav button small { color: var(--r01-field-muted); }
+.brand-workspace .kb-layout nav button[aria-current=true] {
+  background: var(--r01-field-select-bg) !important;
+  color: var(--r01-field-select-text) !important;
+  border-color: var(--r01-field-select-bg) !important;
+}
+.brand-workspace .kb-layout nav button[aria-current=true] :is(strong,small) { color: inherit !important; }
+.brand-workspace .kb-article { min-width: 0; overflow-wrap: anywhere; }
+.brand-workspace .kb-article :is(p,li,.lead) { color: var(--brand-on-surface,var(--r01-field-text)); line-height: 1.75; }
+.brand-workspace .kb-article ol { padding-inline-start: 1.6em; }
+.brand-workspace .kb-article li + li { margin-top: .7em; }
+.brand-workspace .r01-kb-count { margin: 0 0 .9rem; color: var(--brand-on-surface,var(--r01-field-text)); font-size: .88rem; }
+@media (max-width: 640px) {
+  .brand-workspace .kb-layout { grid-template-columns: minmax(0,1fr); }
+  .brand-workspace .kb-layout nav { max-height: 18rem; overflow: auto; }
+  .brand-workspace .kb-tools > label { flex: 1 1 100%; }
+  .brand-workspace .batch-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .brand-workspace .batch-fields .field { min-width: 0; }
+  .brand-workspace .batch-fields :is(input,select) { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 360px) {
+  .brand-workspace .batch-fields { grid-template-columns: minmax(0,1fr); }
+}
+@media (forced-colors: active) {
+  html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(input,textarea,select,option,optgroup) {
+    forced-color-adjust: auto;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  html body:is(.studio-page,.brand-workspace,.studio-review,.suite-website) :is(input,textarea,select,button,a,summary):focus-visible {
+    outline-color: Highlight !important;
+  }
+}

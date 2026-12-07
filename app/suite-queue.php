@@ -2,14 +2,6 @@
 declare(strict_types=1);
 require_once __DIR__.'/suite.php';
 function suite_queue_tick():void {
-    $lock=(string)sql("SELECT CONCAT(DATABASE(),'_suite_media')")->fetchColumn();
-    if((int)sql('SELECT GET_LOCK(?,0)',[$lock])->fetchColumn()!==1)return;
-    try{
-        if(is_file(ROOT.'/storage/maintenance')||(int)sql("SELECT COUNT(*) FROM jobs WHERE status='running' AND type IN ('backup','restore')")->fetchColumn())return;
-        suite_queue_tick_unlocked();
-    }finally{sql('SELECT RELEASE_LOCK(?)',[$lock]);}
-}
-function suite_queue_tick_unlocked():void {
     $dispatch=!setting('queue_paused',false)&&disk_free_space(ROOT.'/storage')>=(float)setting('minimum_free_gb',1)*1073741824&&!is_file(ROOT.'/storage/maintenance');
     static $lastWaitCheck=0;
     if($dispatch && time()-$lastWaitCheck>=10){$lastWaitCheck=time();resume_auto_waits();}

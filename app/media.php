@@ -1,96 +1,37 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
-/** Only fixed tool names reach users; executable paths and process output stay in the private log. */
-function media_process_label(mixed $executable): string {
-    $name=is_string($executable)?strtolower(basename(str_replace('\\','/',$executable))):'';
-    return match(true) {
-        (bool)preg_match('/^ffprobe(?:\.exe)?$/D',$name)=>'FFprobe',
-        (bool)preg_match('/^ffmpeg(?:\.exe)?$/D',$name)=>'FFmpeg',
-        (bool)preg_match('/^python(?:[0-9.]+)?(?:\.exe)?$/D',$name)=>'Python',
-        (bool)preg_match('/^php(?:[0-9.]+)?(?:\.exe)?$/D',$name)=>'PHP',
-        default=>'The media executable',
-    };
-}
-/** Validate the effective configured path; never substitute another executable here. */
-function media_process_preflight(array $args): string {
-    $binary=$args[0]??null;$label=media_process_label($binary);
-    $absolute=is_string($binary)&&(str_starts_with($binary,'/')
-        ||(PHP_OS_FAMILY==='Windows'&&(preg_match('~^[a-zA-Z]:[\\\\/]~',$binary)||str_starts_with($binary,'\\\\'))));
-    foreach(['proc_open','proc_get_status','proc_terminate','proc_close'] as $function) {
-        if(!function_exists($function)) {
-            error_log('Media process unavailable: PHP function '.$function.' is disabled or missing.');
-            fail('Media processing is unavailable in this server\'s PHP runtime. Ask the product owner or hosting provider to enable process execution.',503);
-        }
-    }
-    if(!$absolute||!is_string($binary)||$binary===''||str_contains($binary,"\0")||!is_file($binary)
-        ||(PHP_OS_FAMILY!=='Windows'&&(!function_exists('is_executable')||!is_executable($binary)))) {
-        error_log('Media executable unavailable: '.(is_string($binary)?json_encode($binary):get_debug_type($binary)));
-        fail($label.' is unavailable on this server. Ask the product owner to check the installed executable in Owner workspace > Processing setup.',503);
-    }
-    $temporary=ROOT.'/storage/tmp';
-    if(!is_dir($temporary)||!is_writable($temporary)) {
-        error_log('Media temporary storage is unavailable: '.$temporary);
-        fail('The server cannot write media temporary files. Ask the product owner to check storage permissions and free disk space.',503);
-    }
-    return $label;
-}
 /** Execute argument arrays directly; user filenames never enter a shell. */
 function run_process(array $args, int $timeout = 120, ?callable $tick = null): string {
-    $label=media_process_preflight($args);
     $key = bin2hex(random_bytes(12)); $out = ROOT . '/storage/tmp/'.$key.'.out'; $err = ROOT.'/storage/tmp/'.$key.'.err';
-    $proc=null;$outStream=null;$errStream=null;$start=microtime(true);$exit=-1;
+    $proc = proc_open($args,[0=>['file',PHP_OS_FAMILY==='Windows'?'NUL':'/dev/null','r'],1=>['file',$out,'wb'],2=>['file',$err,'wb']],$pipes,ROOT,null,['bypass_shell'=>true]);
+    if (!is_resource($proc)) throw new RuntimeException('Could not start the media engine.');
+    $start=microtime(true); $exit=-1;
     try {
-        $outStream=@fopen($out,'x+b');$errStream=@fopen($err,'x+b');
-        if(!is_resource($outStream)||!is_resource($errStream)) {
-            error_log('Media temporary file creation failed in '.ROOT.'/storage/tmp');
-            fail('The server could not create media temporary files. Ask the product owner to check storage permissions and free disk space.',503);
-        }
-        try {
-            $proc=proc_open($args,[0=>['file',PHP_OS_FAMILY==='Windows'?'NUL':'/dev/null','r'],1=>$outStream,2=>$errStream],$pipes,ROOT,null,['bypass_shell'=>true]);
-        } catch(Throwable $launchError) {
-            error_log('Media process launch failed for '.json_encode($args[0]).': '.$launchError);
-            fail($label.' could not start on this server. Ask the product owner to check processing setup and the hosting process permissions.',503);
-        }
-        if(!is_resource($proc)) {
-            error_log('Media process did not start: '.json_encode($args[0]));
-            fail($label.' could not start on this server. Ask the product owner to check processing setup and the hosting process permissions.',503);
-        }
         while (true) {
             $state=proc_get_status($proc);
             if (!$state['running']) { $exit=$state['exitcode']; break; }
-            if (microtime(true)-$start>$timeout) fail('Media processing timed out. Retry the file or ask the product owner to check server capacity.',504);
+            if (microtime(true)-$start>$timeout) throw new RuntimeException('Processing timed out.');
             if ($tick) $tick();
             usleep(200000);
         }
         if ($exit!==0) {
-            $detail = is_file($err) ? (string)@file_get_contents($err) : '';
-            error_log('Media engine '.json_encode($args[0]).' exited '.$exit.': '.substr($detail,-6000));
-            if(in_array($exit,[126,127],true))fail($label.' could not execute on this server. Ask the product owner to check the executable, its required libraries and hosting permissions.',503);
+            $detail = is_file($err) ? file_get_contents($err) : '';
+            error_log('Media engine: '.substr($detail,-6000));
             if(preg_match('/resource temporarily unavailable|resource busy|sharing violation|cannot allocate memory|out of memory|allocation failed/i',$detail))throw new AppError('Temporary processing resource shortage. The job can be retried.',503);
-            fail($label.' could not process this file. Confirm that the original file plays correctly, or report the problem from the studio so the server log can be checked.',422);
+            throw new RuntimeException('The media engine could not process this file. Retry it or report the problem from the studio.');
         }
-        $output=is_file($out)?@file_get_contents($out):false;
-        if(!is_string($output))fail('The server could not read the media inspection result. Ask the product owner to check temporary storage permissions.',503);
-        return $output;
+        return is_file($out)?file_get_contents($out):'';
     } finally {
-        if(is_resource($proc)) {
-            try{$state=proc_get_status($proc);if($state['running'])proc_terminate($proc);proc_close($proc);}
-            catch(Throwable $closeError){error_log('Media process cleanup failed: '.$closeError->getMessage());}
-        }
-        if(is_resource($outStream))fclose($outStream);if(is_resource($errStream))fclose($errStream);
-        @unlink($out); @unlink($err);
+        $state=proc_get_status($proc); if ($state['running']) proc_terminate($proc);
+        proc_close($proc); @unlink($out); @unlink($err);
     }
 }
 function probe_media(string $path): array {
-    if(!class_exists('finfo'))fail('Media inspection is unavailable on this server. Ask the product owner to enable the PHP fileinfo extension.',503);
-    if(!is_file($path)||!is_readable($path))fail('The uploaded file cannot be read. Ask the product owner to check media storage permissions.',503);
     $mime=(new finfo(FILEINFO_MIME_TYPE))->file($path);
-    if(!is_string($mime))fail('The uploaded file could not be inspected. Ask the product owner to check media storage permissions.',503);
     $image=in_array($mime,['image/png','image/jpeg','image/webp'],true);
     if (!$image && !in_array($mime,['video/mp4','video/quicktime','video/webm','video/x-matroska','video/x-msvideo','application/octet-stream'],true)) fail('Use PNG, JPEG, WebP, MP4, MOV, WebM, MKV or AVI.');
     $probe=json_decode(run_process([cfg('ffprobe'),'-v','error','-show_streams','-show_format','-of','json',$path],40),true);
-    if(!is_array($probe))fail('FFprobe returned an invalid inspection result. Ask the product owner to check the installed FFprobe executable in Owner workspace > Processing setup.',503);
     $v=null; foreach ($probe['streams']??[] as $s) if (($s['codec_type']??'')==='video' && empty($s['disposition']['attached_pic'])) { $v=$s; break; }
     if (!$v) fail('No readable image or video stream was found.');
     if (!$image && !preg_match('/(?:mov|mp4|matroska|webm|avi)/',$probe['format']['format_name']??'')) fail('Unsupported video container.');
@@ -105,8 +46,8 @@ function probe_media(string $path): array {
     if ($image && (int)($v['nb_frames']??1)>1) fail('Animated images are not supported; upload a video instead.');
     return ['kind'=>$image?'image':'video','mime'=>$mime,'width'=>$w,'height'=>$h,'duration'=>$duration];
 }
-function thumbnail(array $m,?string $source=null,?string $target=null): void {
-    run_process([cfg('ffmpeg'),'-hide_banner','-loglevel','error','-nostdin','-y','-protocol_whitelist','file,pipe','-i',$source??media_path($m,'source'),'-frames:v','1','-vf',"scale=720:720:force_original_aspect_ratio=decrease,setsar=1",'-update','1',$target??media_path($m,'thumb')],60);
+function thumbnail(array $m): void {
+    run_process([cfg('ffmpeg'),'-hide_banner','-loglevel','error','-y','-i',media_path($m,'source'),'-frames:v','1','-vf',"scale=720:720:force_original_aspect_ratio=decrease,setsar=1",'-update','1',media_path($m,'thumb')],60);
 }
 function pixel_mask(array $mask, int $w, int $h): array {
     $x=max(1,min($w-4,(int)floor($mask['x']*$w))); $y=max(1,min($h-4,(int)floor($mask['y']*$h)));

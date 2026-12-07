@@ -1,5 +1,5 @@
 <?php
-declare(strict_types=1);if (PHP_SAPI !== 'cli' && !defined('REVUPIX_INTERNAL_MIGRATIONS')){http_response_code(404);exit;}
+declare(strict_types=1);if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require_once __DIR__.'/../app/product.php';
 function v8_column(string $table,string $name,string $type):void{if(!sql('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',[$table,$name])->fetch())db()->exec("ALTER TABLE `$table` ADD `$name` $type");}
 foreach(['is_owner'=>'TINYINT NOT NULL DEFAULT 0','workflow_id'=>'BIGINT UNSIGNED NULL','last_dispatch_at'=>'DATETIME NULL']as $k=>$v)v8_column('users',$k,$v);
@@ -20,7 +20,7 @@ v8_column('brand_studio_tasks','started_at','DATETIME NULL');
 db()->exec("CREATE TABLE IF NOT EXISTS processing_attempts(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,engine VARCHAR(10) NOT NULL,job_id BIGINT UNSIGNED NOT NULL,started_at DATETIME(6) NOT NULL,finished_at DATETIME(6) NULL,status VARCHAR(30) NOT NULL DEFAULT 'running',INDEX(user_id,started_at),INDEX(engine,job_id,finished_at),FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB");
 if((int)setting('product_version',7)<8){
  sql("UPDATE users SET is_owner=1 WHERE id=(SELECT owner_id FROM (SELECT MIN(id) AS owner_id FROM users WHERE role='admin') x)");
- if(!defined('REVUPIX_INTERNAL_MIGRATIONS'))foreach(['free_videos'=>10,'ip_free_videos'=>10,'retained_videos'=>10,'free_period'=>'day','enforce_ip'=>false,'delete_sources'=>true,'free_max_video_seconds'=>600,'free_max_video_dimension'=>1920,'free_max_concurrent'=>1,'paid_retention_unlimited'=>true]as $k=>$v)put_setting($k,$v);
+ foreach(['free_videos'=>10,'ip_free_videos'=>10,'retained_videos'=>10,'free_period'=>'day','enforce_ip'=>false,'delete_sources'=>true,'free_max_video_seconds'=>600,'free_max_video_dimension'=>1920,'free_max_concurrent'=>1,'paid_retention_unlimited'=>true]as $k=>$v)put_setting($k,$v);
  sql("INSERT IGNORE INTO suite_video_lifecycle(token,user_id,clean_id,name,inserted_at,completed_at,expired_at) SELECT m.token,b.user_id,m.id,m.name,m.created_at,IF(m.status='done',m.completed_at,NULL),m.expired_at FROM media m JOIN batches b ON b.id=m.batch_id WHERE m.kind='video'");
  sql("INSERT IGNORE INTO suite_video_lifecycle(token,user_id,brand_id,name,inserted_at,completed_at) SELECT MD5(CONCAT('brand-asset:',a.id)),s.user_id,a.id,a.name,a.created_at,MIN(j.finished_at) FROM brand_assets a JOIN suite_accounts s ON s.brand_user_id=a.user_id JOIN brand_jobs j ON j.asset_id=a.id AND j.status='completed' LEFT JOIN suite_transfers t ON t.asset_id=a.id WHERE a.kind='video' AND a.trashed_at IS NULL AND t.id IS NULL GROUP BY a.id,s.user_id");
  put_setting('product_version',8);

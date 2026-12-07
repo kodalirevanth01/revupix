@@ -12,32 +12,14 @@ function suiteNormalizeEntry(){
   history.replaceState(null,'',url.pathname+url.search+url.hash);
  }
  const hash=location.hash.slice(1);
- if(hash&&!['login','signup','forgot'].includes(hash)&&/^(?:home|tools|downloads|workflows|timeline|privacy|recovery|presets|team(?:\/(?:members|teams|settings))?|setup|invite\/[a-f0-9]{64}|billing|notifications|support|account|operations|admin|batch\/\d+|brand(?:\/.*)?)$/.test(hash))suiteAuthReturn=hash;
+ if(hash&&!['login','signup','forgot'].includes(hash)&&/^(?:home|tools|downloads|workflows|timeline|privacy|recovery|presets|team|billing|notifications|support|account|operations|admin|batch\/\d+|brand(?:\/.*)?)$/.test(hash))suiteAuthReturn=hash;
 }
 function suiteAfterAuth(){if(['#login','#signup'].includes(location.hash))history.replaceState(null,'','#'+(suiteAuthReturn||'home'));}
-async function renderSuiteTools() {
- const requested = location.hash;
- const {features} = await api('catalog');
- if (location.hash !== requested) return;
- const visible = features.filter(feature => feature.group !== 'Administration' || state.user.role === 'admin');
- const categoryIcon = {'Remove & repair':'home','Add & design':'brand','Deliver & collaborate':'team','Manage & connect':'workflows','Administration':'ops'};
- const shortcuts = [
-  ['home','home','Clean & restore','Start with an image or video','01'],
-  ['brand/batch','brand','Add your identity','Apply logos across a video batch','02'],
-  ['team','team','Create together','Set up your organization and teams','03'],
- ].map(([route,icon,title,description,number]) => `<a class="rx-tool-shortcut" href="#${route}"><span class="rx-tool-step">${number}</span><span class="rx-feature-icon">${studioIcon(icon)}</span><h2>${title}</h2><p>${description}</p><span class="rx-text-link">Open workspace ↗</span></a>`).join('');
- $('#main').innerHTML = heading('Your creative toolkit','Everything for finishing, branding and delivering your work.') +
-  `<div class="tool-directory rx-tools"><div class="rx-tool-shortcuts">${shortcuts}</div><div class="rx-tools-heading"><div><span class="rx-eyebrow">Explore the studio</span><h2>Find the right tool</h2></div><label class="tool-search">Search all tools<input type="search" id="tool-search" placeholder="Try captions, logos, teams or ZIP" autocomplete="off"></label></div><div class="tool-filters" role="group" aria-label="Filter tools">${['All',...new Set(visible.map(feature=>feature.group))].map(group=>`<button data-tool-group="${esc(group)}" aria-pressed="${group==='All'}">${esc(group)}</button>`).join('')}</div><p id="tool-count" class="note" role="status"></p><div class="tool-grid" id="tool-grid"></div></div>`;
- let group='All';
- const paint=()=>{
-  const query=$('#tool-search').value.trim().toLowerCase();
-  const list=visible.filter(feature=>(group==='All'||feature.group===group)&&`${feature.title} ${feature.description} ${feature.group}`.toLowerCase().includes(query));
-  $('#tool-count').textContent=list.length+' tool'+(list.length===1?'':'s')+(group==='All'?' across your workspace':' in '+group.toLowerCase());
-  $('#tool-grid').innerHTML=list.map(feature=>`<a class="tool-card rx-tool-card" href="${esc(feature.route)}"><div class="rx-tool-meta"><span class="rx-feature-icon">${studioIcon(categoryIcon[feature.group]||'tools')}</span><span>${esc(feature.group)}</span><b aria-hidden="true">↗</b></div><h2>${esc(feature.title)}</h2><p>${esc(feature.description)}</p><small>${esc(feature.availability)}</small></a>`).join('')||'<div class="rx-empty"><h2>No matching tools</h2><p>Try a different word or choose All.</p></div>';
- };
- on('#tool-search','input',paint);
- $$('[data-tool-group]').forEach(button=>button.onclick=()=>{group=button.dataset.toolGroup;$$('[data-tool-group]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));paint();});
- paint();
+async function renderSuiteTools(){
+ const {features}=await api('catalog');const visible=features.filter(f=>f.group!=='Administration'||state.user.role==='admin');
+ $('#main').innerHTML=heading('All tools','Remove watermarks, repair supported video issues, add your own branding and deliver your work.')+`<div class="tool-directory"><label class="tool-search">Find a feature<input type="search" id="tool-search" placeholder="Try captions, logos, repairs or ZIP" autocomplete="off"></label><div class="tool-filters" role="group" aria-label="Filter tools">${['All',...new Set(visible.map(f=>f.group))].map(g=>`<button data-tool-group="${esc(g)}" aria-pressed="${g==='All'}">${esc(g)}</button>`).join('')}</div><p id="tool-count" class="note" role="status"></p><div class="tool-grid" id="tool-grid"></div></div>`;
+ let group='All';const paint=()=>{const q=$('#tool-search').value.trim().toLowerCase();const list=visible.filter(f=>(group==='All'||f.group===group)&&`${f.title} ${f.description} ${f.group}`.toLowerCase().includes(q));$('#tool-count').textContent=list.length+' tool'+(list.length===1?'':'s');$('#tool-grid').innerHTML=list.map(f=>`<a class="tool-card" href="${esc(f.route)}"><span>${esc(f.group)}</span><h2>${esc(f.title)}</h2><p>${esc(f.description)}</p><small>${esc(f.availability)}</small></a>`).join('')||'<div class="empty"><h2>No matching tools</h2><p>Try a different word or choose All.</p></div>';};
+ on('#tool-search','input',paint);$$('[data-tool-group]').forEach(b=>b.onclick=()=>{group=b.dataset.toolGroup;$$('[data-tool-group]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint();});paint();
 }
 async function renderSuiteOverview(){
  const host=document.getElementById('suite-overview');if(!host)return;

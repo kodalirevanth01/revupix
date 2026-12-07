@@ -30,7 +30,7 @@ function save_account_limits(array $row, array $values): void {
     // Prompt the normal scheduler to re-evaluate an existing batch after a grant.
     if ($daily !== ($row['video_limit'] === null ? null : (int)$row['video_limit']) || $ignoreIP !== (int)$row['free_ip_exempt']) {
         sql("UPDATE media m JOIN batches b ON b.id=m.batch_id SET m.processing_json=JSON_SET(m.processing_json,'$.next_check',0)
-            WHERE b.user_id=? AND JSON_UNQUOTE(JSON_EXTRACT(m.processing_json,'$.stage'))='waiting_allowance'", [$id]);
+            WHERE b.user_id=? AND m.processing_json->>'$.stage'='waiting_allowance'", [$id]);
     }
     if ($active && $row['role'] !== 'admin') {
         $plan = account_plan($id);

@@ -58,11 +58,12 @@ function brand_head(string $base=''): void {
     echo '<link rel="stylesheet" data-brand-theme href="'.$escape($base.'brand-theme.php?v='.$brand['revision']).'">'."\n";
     echo '<link rel="icon" type="image/png" data-brand-icon href="'.$escape(brand_logo_url('icon',$base)).'">'."\n";
     echo '<meta name="theme-color" content="'.$escape($brand['colors']['background']).'">'."\n";
-    $theme=function_exists('platform_setting')?platform_setting('saas_theme','midnight'):setting('saas_theme','midnight');
-    if(!in_array($theme,['paper','ivory','midnight'],true))$theme='midnight';
-    echo '<meta name="revupix-default-theme" content="'.$escape($theme).'">'."\n";
-    echo '<link rel="stylesheet" href="'.$escape($base.'assets/saas-themes.css?v=20261202.2').'">'."\n";
-    echo '<script src="'.$escape($base.'assets/saas-themes.js?v=20261202.2').'"></script>'."\n";
+    // R01 UI contrast: legacy palette fallback; explicit SaaS themes take precedence.
+    $rxUiSurface = $brand['colors']['surface'] ?? '#1D152C';
+    if (!is_string($rxUiSurface) || !preg_match('/^#[a-f0-9]{6}$/iD', $rxUiSurface)) $rxUiSurface = '#1D152C';
+    $rxUiScheme = brand_luminance($rxUiSurface) < 0.179 ? 'dark' : 'light';
+    echo '<meta name="revupix-ui-scheme" content="'.$rxUiScheme.'">'."\n";
+    echo '<link rel="stylesheet" href="'.$escape($base.'assets/r01-ui-contrast.css?v=20261207.1').'">'."\n";
 }
 
 function brand_luminance(string $hex): float {

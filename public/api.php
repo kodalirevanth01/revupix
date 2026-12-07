@@ -1,17 +1,14 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../app/automatic.php';
-require_once __DIR__.'/../app/upload-finalize.php';
-if (function_exists('set_time_limit')) { set_time_limit(180); }
+set_time_limit(180);
 try {
     require_once __DIR__.'/../app/security.php';
-    require_once __DIR__.'/../app/initial-owner.php';
     $action=$_GET['action']??'state'; $post=$_SERVER['REQUEST_METHOD']==='POST';
     if ($post) check_csrf();
     elseif (!in_array($action,['state','batch','users','upload.offset'],true)) fail('POST required.',405);
     if ($action==='state') {
-        $u=user(false); $data=['mfa_required'=>!$u&&!empty($_SESSION['mfa_challenge'])&&$_SESSION['mfa_challenge']['until']>time(),'user'=>$u,'csrf'=>csrf()] + initial_owner_state();
-        if ($u && !empty($u['password_change_required'])) json_response($data+['password_change_required'=>true]);
+        $u=user(false); $data=['mfa_required'=>!$u&&!empty($_SESSION['mfa_challenge'])&&$_SESSION['mfa_challenge']['until']>time(),'user'=>$u,'csrf'=>csrf(),'setup'=>(int)sql('SELECT COUNT(*) FROM users')->fetchColumn()===0];
         if ($u) {
             $data['batches']=sql("SELECT b.*,COUNT(m.id) AS total,SUM(m.status='done') AS completed,SUM(m.status IN ('queued','processing')) AS pending FROM batches b LEFT JOIN media m ON m.batch_id=b.id WHERE b.user_id=? GROUP BY b.id ORDER BY b.id DESC",[$u['id']])->fetchAll();
             foreach($data['batches'] as &$b){$b['mask']=json_decode($b['mask_json'],true);unset($b['mask_json']);} unset($b);
@@ -22,8 +19,13 @@ try {
         json_response($data);
     }
     if ($action==='setup') {
-        $id=create_initial_owner(input());
-        login_as(sql('SELECT * FROM users WHERE id=?',[$id])->fetch());
+        if (!in_array($_SERVER['REMOTE_ADDR']??'',['127.0.0.1','::1'],true)) fail('Initial setup is available on this computer only.',403);
+        if (!(int)sql("SELECT GET_LOCK('watermark_remover_setup',10)")->fetchColumn()) fail('Setup is busy. Try again.',409);
+        try {
+            if ((int)sql('SELECT COUNT(*) FROM users')->fetchColumn()>0) fail('The administrator has already been created.',409);
+            $fields=user_fields(input()); sql("INSERT INTO users(name,email,password,role,is_owner) VALUES(?,?,?,'admin',1)",$fields);
+            $u=sql('SELECT * FROM users WHERE id=?',[(int)db()->lastInsertId()])->fetch(); login_as($u);
+        } finally { sql("SELECT RELEASE_LOCK('watermark_remover_setup')"); }
         json_response(['ok'=>true,'csrf'=>csrf()]);
     }
     if($action==='login.mfa')json_response(finish_sign_in(input()));
@@ -45,29 +47,19 @@ try {
     if ($action==='logout') {$_SESSION=[];session_regenerate_id(true);json_response(['ok'=>true,'csrf'=>csrf()]);}
     if ($action==='users') {admin();json_response(['users'=>sql('SELECT id,name,email,role,active,created_at FROM users ORDER BY id')->fetchAll()]);}
     if ($action==='user.create') {
-        owner_only();$d=input();require_password($d);if(!saas_schema_ready())fail('Apply the SaaS database update first.',409);$fields=user_fields($d);$fields[]=($d['role']??'user')==='admin'?'admin':'user';
-        sql('INSERT INTO users(name,email,password,role,force_password_change,provisioned_by) VALUES(?,?,?,?,1,?)',[...$fields,$uid]);json_response(['ok'=>true]);
+        admin();$d=input();$fields=user_fields($d);$fields[]=($d['role']??'user')==='admin'?'admin':'user';
+        sql('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)',$fields);json_response(['ok'=>true]);
     }
     if ($action==='user.toggle') {
-        owner_only();$d=input();require_password($d);$id=(int)($d['id']??0);
+        admin();$d=input();$id=(int)($d['id']??0);
         if ($id===$uid) fail('You cannot disable your own account.');
         sql('UPDATE users SET active=1-active,session_version=session_version+1 WHERE id=?',[$id]);json_response(['ok'=>true]);
     }
     if ($action==='password') {
-        $d=input();
-        if(saas_password_change_required($uid)){
-            require_password($d+['confirm_password'=>(string)($d['current']??'')]);
-            $result=saas_forced_password_change($uid,$d+['current_password'=>(string)($d['current']??'')]);
-            $_SESSION=[];session_regenerate_id(true);json_response($result+['csrf'=>csrf()]);
-        }
-$stored=sql('SELECT password FROM users WHERE id=?',[$uid])->fetchColumn();
+        $d=input();$stored=sql('SELECT password FROM users WHERE id=?',[$uid])->fetchColumn();
         if (!password_verify((string)($d['current']??''),$stored)) fail('Current password is incorrect.');
         mfa_stepup($d,$uid);$pass=(string)($d['password']??'');if(strlen($pass)<12||strlen($pass)>72)fail('Use a password between 12 and 72 characters.');
         sql('UPDATE users SET password=?,session_version=session_version+1 WHERE id=?',[password_hash($pass,PASSWORD_DEFAULT),$uid]);
-        sql("DELETE FROM account_tokens WHERE user_id=? AND purpose='reset'",[$uid]);
-        sql('UPDATE brand_users b JOIN suite_accounts a ON a.brand_user_id=b.id JOIN users u ON u.id=a.user_id SET b.password_hash=u.password,b.auth_version=b.auth_version+1 WHERE u.id=?',[$uid]);
-        sql('DELETE t FROM brand_api_tokens t JOIN suite_accounts a ON a.brand_user_id=t.user_id WHERE a.user_id=?',[$uid]);
-        sql('DELETE t FROM brand_studio_sessions t JOIN suite_accounts a ON a.brand_user_id=t.user_id WHERE a.user_id=?',[$uid]);
         login_as(sql('SELECT * FROM users WHERE id=?',[$uid])->fetch());json_response(['ok'=>true,'csrf'=>csrf()]);
     }
     if ($action==='batch.create') {
@@ -87,23 +79,7 @@ $stored=sql('SELECT password FROM users WHERE id=?',[$uid])->fetchColumn();
         // Serialize quota reservations across all of this user's batches.
         sql('SELECT id FROM users WHERE id=? FOR UPDATE',[$uid]);own_batch($bid,$uid);
         $existing=$identity&&empty($d['restart'])?sql("SELECT * FROM media WHERE batch_id=? AND name=? AND expected_bytes=? AND content_identity=? AND status='uploading' ORDER BY id DESC LIMIT 1",[$bid,$name,$bytes,$identity])->fetch():false;
-        if($existing){
-            sql('UPDATE media SET upload_touched_at=UTC_TIMESTAMP() WHERE id=?',[$existing['id']]);db()->commit();
-            $lock=@fopen(media_path($existing,'lock'),'c');
-            if(!is_resource($lock))fail('The server cannot lock this upload. Ask the product owner to check upload storage permissions and free disk space.',503);
-            $pieces=[];$offset=0;
-            try{
-                if(!flock($lock,LOCK_EX|LOCK_NB))fail('This upload is busy. Try again shortly.',409);
-                $fresh=own_media((int)$existing['id'],$uid);if($fresh['status']!=='uploading')fail('This upload has already changed. Refresh the batch.',409);
-                $path=recover_partial_upload($fresh);
-                if(is_file($path)){
-                    $fp=@fopen($path,'rb');if(!is_resource($fp))fail('The server cannot read your saved upload. Ask the product owner to check upload storage permissions.',503);
-                    try{while(!feof($fp)){$chunk=fread($fp,4194304);if($chunk===false)fail('Could not verify saved upload.',503);if($chunk==='')break;$pieces[]=['bytes'=>strlen($chunk),'sha256'=>hash('sha256',$chunk)];$offset+=strlen($chunk);}}
-                    finally{fclose($fp);}
-                }
-            }finally{flock($lock,LOCK_UN);fclose($lock);}
-            json_response(['id'=>(int)$existing['id'],'offset'=>$offset,'pieces'=>$pieces]);
-        }
+        if($existing){sql('UPDATE media SET upload_touched_at=UTC_TIMESTAMP() WHERE id=?',[$existing['id']]);db()->commit();$path=media_path($existing,'partial');$pieces=[];$offset=0;if(is_file($path)){$fp=fopen($path,'rb');if(!$fp)fail('Could not read saved upload.',500);try{while(!feof($fp)){$chunk=fread($fp,4194304);if($chunk===false)fail('Could not verify saved upload.',500);if($chunk==='')break;$pieces[]=['bytes'=>strlen($chunk),'sha256'=>hash('sha256',$chunk)];$offset+=strlen($chunk);}}finally{fclose($fp);}}json_response(['id'=>(int)$existing['id'],'offset'=>$offset,'pieces'=>$pieces]);}
         $count=(int)sql('SELECT COUNT(*) FROM media WHERE batch_id=?',[$bid])->fetchColumn();
         if($count>=cfg('max_batch_files'))fail('This batch already contains 100 files.');
         $used=(int)sql('SELECT COALESCE(SUM(m.expected_bytes+m.output_bytes),0) FROM media m JOIN batches b ON b.id=m.batch_id WHERE b.user_id=?',[$uid])->fetchColumn();
@@ -113,28 +89,20 @@ $stored=sql('SELECT password FROM users WHERE id=?',[$uid])->fetchColumn();
         $id=(int)db()->lastInsertId();db()->commit();json_response(['id'=>$id,'offset'=>0]);
     }
     if ($action==='upload.offset') {
-        $m=own_media((int)($_GET['id']??0),$uid);$path=media_path($m,'partial');$offset=is_file($path)?filesize($path):0;
-        // A previous finalization may have promoted bytes before its database commit was confirmed.
-        $source=media_path($m,'source');
-        if(!$offset&&$m['status']==='uploading'&&!is_file($path)&&is_file($source)&&(int)filesize($source)===(int)$m['expected_bytes'])$offset=(int)$m['expected_bytes'];
-        json_response(['offset'=>$offset,'status'=>$m['status']]);
+        $m=own_media((int)($_GET['id']??0),$uid);$path=media_path($m,'partial');json_response(['offset'=>is_file($path)?filesize($path):0,'status'=>$m['status']]);
     }
     if ($action==='upload.chunk') {
         $m=own_media((int)($_GET['id']??0),$uid);if($m['status']!=='uploading')fail('This upload is no longer open.',409);
         $length=(int)($_SERVER['CONTENT_LENGTH']??0);$offset=(int)($_SERVER['HTTP_X_UPLOAD_OFFSET']??-1);
         if($length<1||$length>8388608||$offset<0||$offset+$length>$m['expected_bytes'])fail('Invalid upload chunk.');
-        session_write_close();$lock=@fopen(media_path($m,'lock'),'c');$fp=null;
-        if(!is_resource($lock))fail('The server cannot lock this upload. Ask the product owner to check upload storage permissions and free disk space.',503);
+        session_write_close();$lock=fopen(media_path($m,'lock'),'c');$fp=null;if(!$lock)fail('Cannot save this upload.',500);
         try {
             if(!flock($lock,LOCK_EX|LOCK_NB))fail('This file is already being uploaded.',409);
             $fresh=sql('SELECT status FROM media WHERE id=?',[$m['id']])->fetchColumn();if($fresh!=='uploading')fail('Upload is closed.',409);
-            $path=recover_partial_upload($m);$fp=@fopen($path,'c+b');
-            if(!is_resource($fp))fail('The server cannot save this upload. Ask the product owner to check upload storage permissions and free disk space.',503);
+            $fp=fopen(media_path($m,'partial'),'c+b');if(!$fp)fail('Cannot save this upload.',500);
             $size=fstat($fp)['size'];if($size!==$offset)fail('Upload position changed. Retry this file to resume.',409);
-            fseek($fp,0,SEEK_END);$src=fopen('php://input','rb');if(!is_resource($src))fail('The server could not read this upload request. Select the file again to resume.',503);
-            try{$copied=stream_copy_to_stream($src,$fp,$length);}finally{fclose($src);}
-            $flushed=fflush($fp);
-            if($copied!==$length||!$flushed){ftruncate($fp,$offset);fail('The upload could not be written completely. Select the file again to resume; if it repeats, ask the product owner to check free disk space.',503);}
+            fseek($fp,0,SEEK_END);$src=fopen('php://input','rb');$copied=stream_copy_to_stream($src,$fp,$length);fclose($src);fflush($fp);
+            if($copied!==$length){ftruncate($fp,$offset);fail('Upload interrupted. Retry to resume.');}
             sql('UPDATE media SET progress=?,upload_touched_at=UTC_TIMESTAMP() WHERE id=?',[(int)floor(100*($offset+$length)/$m['expected_bytes']),$m['id']]);
         }finally{if($fp)fclose($fp);flock($lock,LOCK_UN);fclose($lock);}
         sql('UPDATE batches SET upload_open_until=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 2 HOUR) WHERE id=? AND upload_open_until IS NOT NULL',[$m['batch_id']]);json_response(['offset'=>$offset+$length]);
@@ -142,26 +110,18 @@ $stored=sql('SELECT password FROM users WHERE id=?',[$uid])->fetchColumn();
     if ($action==='upload.finish') {
         $d=input();$m=own_media((int)($d['id']??0),$uid);if(in_array($m['status'],['ready','queued','processing','done'],true))json_response(['ok'=>true]+(($d['automatic']??true)?automatic_upload($uid,(int)$m['id']):[]));
         if($m['status']!=='uploading')fail('This upload is no longer open.',409);
-        session_write_close();$lock=@fopen(media_path($m,'lock'),'c');
-        if(!is_resource($lock))fail('The server cannot lock this upload. Ask the product owner to check upload storage permissions and free disk space.',503);
+        session_write_close();$path=media_path($m,'partial');$lock=fopen(media_path($m,'lock'),'c');$claimed=false;
         try {
             if(!flock($lock,LOCK_EX|LOCK_NB))fail('Upload is busy.',409);
-            $m=own_media((int)$m['id'],$uid);if($m['status']!=='uploading')fail('Upload is closed.',409);
-            $m=finalize_uploaded_media($m,static function(array $ready):void{
-                db()->beginTransaction();
-                try{
-                    $current=sql('SELECT status FROM media WHERE id=? FOR UPDATE',[$ready['id']])->fetchColumn();
-                    if($current!=='uploading')fail('This upload changed before it could be finalized. Refresh the batch.',409);
-                    sql("UPDATE media SET kind=?,mime=?,width=?,height=?,duration=?,status='ready',progress=0,error=NULL,source_bytes=expected_bytes,upload_touched_at=UTC_TIMESTAMP() WHERE id=? AND status='uploading'",[$ready['kind'],$ready['mime'],$ready['width'],$ready['height'],$ready['duration'],$ready['id']]);
-                    db()->commit();
-                }catch(Throwable $error){
-                    // A disconnected commit can be ambiguous. Retain the original exception and files.
-                    try{if(db()->inTransaction())db()->rollBack();}catch(Throwable $rollbackError){error_log('Upload metadata rollback failed for media '.(int)$ready['id']);}
-                    throw $error;
-                }
-            });
-        }finally{flock($lock,LOCK_UN);fclose($lock);}
-        try{require_once __DIR__.'/../app/cloud-storage.php';cloud_storage_enqueue_source($uid,'cleanup',(int)$m['id'],'source');}catch(Throwable $cloudError){error_log('Cloud discovery deferred for uploaded media '.(int)$m['id']);}
+            if(sql('SELECT status FROM media WHERE id=?',[$m['id']])->fetchColumn()!=='uploading')fail('Upload is closed.',409);
+            if(!is_file($path)||filesize($path)!==(int)$m['expected_bytes'])fail('Upload is incomplete. Select this file again to resume.');
+            $info=probe_media($path);$m=array_merge($m,$info);
+            $claimed=true;
+            if(!rename($path,media_path($m,'source')))throw new RuntimeException('Cannot finalize upload.');
+            thumbnail($m);
+            sql("UPDATE media SET kind=?,mime=?,width=?,height=?,duration=?,status='ready',progress=0,error=NULL,source_bytes=expected_bytes WHERE id=?",[$m['kind'],$m['mime'],$m['width'],$m['height'],$m['duration'],$m['id']]);
+        }catch(Throwable $e){if($claimed)sql("UPDATE media SET status='failed',error=? WHERE id=?",['Upload validation failed; remove this file and upload it again.',$m['id']]);throw $e;}
+        finally{flock($lock,LOCK_UN);fclose($lock);}
         json_response(['ok'=>true]+(($d['automatic']??true)?automatic_upload($uid,(int)$m['id']):[]));
     }
     if ($action==='mask') {
@@ -199,7 +159,7 @@ $stored=sql('SELECT password FROM users WHERE id=?',[$uid])->fetchColumn();
             foreach($rows as $row){
                 if((int)sql("SELECT COUNT(*) FROM jobs WHERE media_id=? AND status IN ('queued','running')",[$row['id']])->fetchColumn())fail('Wait for this file’s active jobs to finish.');
                 if(in_array($row['status'],['queued','processing'],true))fail('Cancel processing and wait before deleting.');
-                if($row['status']==='uploading'){$fp=@fopen(media_path($row,'lock'),'c');if(!is_resource($fp))fail('The server cannot lock this upload for removal. Ask the product owner to check upload storage permissions.',503);if(!flock($fp,LOCK_EX|LOCK_NB)){fclose($fp);fail('Wait for the upload to stop before deleting.');}$locks[]=$fp;}
+                if($row['status']==='uploading'){$fp=fopen(media_path($row,'lock'),'c');if(!flock($fp,LOCK_EX|LOCK_NB)){fclose($fp);fail('Wait for the upload to stop before deleting.');}$locks[]=$fp;}
             }
             if($action==='batch.delete')sql('DELETE FROM batches WHERE id=?',[$bid]);else sql('DELETE FROM media WHERE id=?',[$m['id']]);
             db()->commit();

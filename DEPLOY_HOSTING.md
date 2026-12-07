@@ -4,19 +4,8 @@ For an existing **8.5** installation, take a private backup, drain active jobs, 
 
 Configure the host's own SMTP credentials under **Administration → Product → Website & email delivery**. Send the built-in test to your administrator inbox. Alerts use the same transport for the entire installation. **Account → Email notifications** enables delivery to verified addresses. Keep the app's encryption key when moving its database to another server.
 
-Verify your hosting ZIP using its companion SHA-256 file. Follow the instructions below for a fresh installation or an older schema.
+Use `revupix-8.6-hosting.zip` and its companion SHA-256 file. Follow the instructions below for a fresh installation or an older schema.
 
-## Create the first administrator on your hosted site
-
-After database initialization, open the studio over HTTPS. If you are updating the setup screen on an existing upload, copy the update into the same installation and refresh the studio page. Keep your existing database, `config/local.php`, `config/app.key` and storage.
-
-1. On **Create your administrator**, choose **Copy filename**. Keep this browser tab open.
-2. In your hosting File Manager or SFTP client, open the application's private `config/` folder beside `app/` and `public/`. It contains your existing `local.php`. Create a new **empty file** in that folder and paste the exact filename from the studio, including the final `.php`.
-3. Return to the same studio tab. Enter your name, email address and a 12–72 character password, then select **Create administrator**. The first administrator receives owner access.
-
-The filename belongs to your browser session and is valid for 30 minutes. **Refresh setup details** shows the current filename and replaces an expired one. If it changes, create the newly named file. If a file remains in `config/` after setup, you can remove it. A studio that already has an administrator shows the regular sign-in screen. Local Laragon setup can also run directly on localhost. The server-terminal alternative is in the Docker and native Linux sections below.
-
-For Docker, the active `config/` directory is in the app container's `app_config` volume. If using the browser flow, run `docker compose exec --user www-data app touch config/FILENAME` from the Compose directory, replacing `FILENAME` with the exact filename in the studio.
 
 ## Deploying version 8.5
 
@@ -66,7 +55,7 @@ This Windows workspace does not have Docker or a Linux distribution installed. T
 
    The `init` service creates a fresh schema or applies all migrations through the 8.5 schema. It must exit successfully. MySQL, configuration/encryption keys, media and TLS certificates use persistent volumes. Only the HTTPS proxy publishes ports; the application and database have no public host ports. Caddy provisions HTTPS for your domain when DNS and connectivity are ready. The reserved Docker subnet is `172.29.19.0/24`; if it conflicts with your server networks, update both `compose.yaml` and the trusted proxy address in `deployment/apache.conf` together.
 
-5. Create the first administrator using the HTTPS studio instructions above, or use the terminal from the extracted project directory. This command prompts privately for the password.
+5. Create the initial administrator without putting its password in shell history. Run this from the extracted project directory:
 
    ```sh
    python3 -c 'import json,getpass,subprocess; d={"name":input("Admin name: "),"email":input("Admin email: "),"password":getpass.getpass("Admin password (12–72 characters): ")}; subprocess.run(["docker","compose","exec","-T","--user","www-data","app","php","bin/create-admin.php"],input=json.dumps(d).encode(),check=True)'
@@ -125,7 +114,3 @@ Do not use `docker compose down -v` for routine updates: it removes persistent v
 ## V6 operational setup
 
 Read [OPERATIONS_V6.md](OPERATIONS_V6.md). Review the default 72-hour incomplete-upload, 14-day unfinished-media, 48-hour temporary-file and 5-backup/30-day policies. Enable an authenticator and store recovery codes for privileged accounts. Email completion notices require customer opt-in and a verified address. Configure queue disk headroom and encoder threads for the server. Test full and partial refunds and failed renewals against your own merchant test account. Protect `config/app.key`; losing it prevents decrypting gateway, SMTP and authenticator secrets.
-
-## Video-free distribution
-
-This ZIP includes a PNG for the studio sample. Creators can upload their own videos for cleanup, repair, branding and export. To run the optional onboarding and retention integration tests, set REVUPIX_TEST_VIDEO to the absolute path of a short local MP4 test clip.

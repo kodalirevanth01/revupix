@@ -7,8 +7,8 @@ try {
     if($m['expired_at'])fail('This file was removed by the retention policy. Upload it again to process it.',410);
     if($type==='preview'&&!$m['preview_at'])fail('Generate a short preview first.',404);
     if(in_array($type,['output','clean_thumb'],true)&&$m['status']!=='done')fail('This result is not ready.',404);
-    $path=media_path($m,$type);if(!is_file($path)&&in_array($type,['source','output'],true)){require_once __DIR__.'/../app/cloud-storage.php';if(session_status()===PHP_SESSION_ACTIVE)session_write_close();if(function_exists('set_time_limit'))set_time_limit(0);cloud_storage_restore((int)$u['id'],'cleanup',(int)$m['id'],$type);clearstatcache(true,$path);}if(!is_file($path))fail('File not found.',404);
-    session_write_close();if (function_exists('set_time_limit')) { set_time_limit(0); }$size=filesize($path);$start=0;$end=$size-1;
+    $path=media_path($m,$type);if(!is_file($path))fail('File not found.',404);
+    session_write_close();set_time_limit(0);$size=filesize($path);$start=0;$end=$size-1;
     $mime=in_array($type,['thumb','clean_thumb','live'],true)?'image/jpeg':(in_array($type,['output','preview'],true)?($m['kind']==='video'?'video/mp4':'image/png'):$m['mime']);
     header('Content-Type: '.$mime);header('Accept-Ranges: bytes');
     if(isset($_GET['download'])){$ext=$type==='output'?($m['kind']==='video'?'mp4':'png'):pathinfo($m['name'],PATHINFO_EXTENSION);$name=$type==='output'?output_filename($m):$m['name'];header("Content-Disposition: attachment; filename=\"download.$ext\"; filename*=UTF-8''".rawurlencode($name));}

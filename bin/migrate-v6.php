@@ -1,5 +1,5 @@
 <?php
-declare(strict_types=1);if (PHP_SAPI !== 'cli' && !defined('REVUPIX_INTERNAL_MIGRATIONS')){http_response_code(404);exit;}
+declare(strict_types=1);if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require_once __DIR__.'/migrate-v5.php';
 function v6_column(string $table,string $name,string $definition):void{if(!(int)sql('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',[$table,$name])->fetchColumn())db()->exec("ALTER TABLE `$table` ADD COLUMN `$name` $definition");}
 foreach(['mfa_secret'=>'TEXT NULL','mfa_pending'=>'TEXT NULL','mfa_pending_until'=>'DATETIME NULL','mfa_last_step'=>'BIGINT NOT NULL DEFAULT -1','recovery_json'=>'JSON NULL','notify_email'=>'TINYINT NOT NULL DEFAULT 0']as $n=>$d)v6_column('users',$n,$d);

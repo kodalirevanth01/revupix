@@ -22,6 +22,6 @@ if(in_array($action,['support','support.ticket','support.create','support.reply'
 if(in_array($action,['admin.operations','admin.housekeeping','backup.pin','admin.email-retry'],true)){
  admin();if($action==='admin.operations')json_response(operations_snapshot());$d=input();require_password($d);
  if($action==='admin.housekeeping')json_response(['removed'=>cleanup_abandoned(),'retention'=>retention_sweep()]);
- if($action==='backup.pin'){owner_only();sql('UPDATE backups SET pinned=? WHERE id=?',[!empty($d['pinned'])?1:0,(int)($d['id']??0)]);json_response(['ok'=>true]);}
+ if($action==='backup.pin'){sql('UPDATE backups SET pinned=? WHERE id=?',[!empty($d['pinned'])?1:0,(int)($d['id']??0)]);json_response(['ok'=>true]);}
  if($action==='admin.email-retry'){sql("UPDATE notifications SET email_state='pending',email_attempts=0,email_next_at=NULL WHERE email_state='failed'");json_response(['ok'=>true]);}
 }

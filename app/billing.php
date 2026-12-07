@@ -9,7 +9,7 @@ function provider_request(string $provider,string $method,string $path,array $da
     if(!$key||($provider==='razorpay'&&!$secret))fail('The administrator has not configured this payment provider.',503);
     $url=$base.ltrim($path,'/');if($method==='GET'&&$data)$url.='?'.http_build_query($data);
     $ch=curl_init($url);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>25,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_USERPWD=>$key.':'.$secret,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS]);
-    if($provider==='stripe'){$version=trim((string)setting('stripe_api_version',''));if($version!==''&&preg_match('/^20[0-9]{2}-[0-9]{2}-[0-9]{2}(?:\.[a-z]+)?$/D',$version))$headers[]='Stripe-Version: '.$version;if($idempotency)$headers[]='Idempotency-Key: '.$idempotency;}
+    if($provider==='stripe'){$headers[]='Stripe-Version: 2026-10-28.endive';if($idempotency)$headers[]='Idempotency-Key: '.$idempotency;}
     if($method!=='GET'){curl_setopt($ch,CURLOPT_CUSTOMREQUEST,$method);$headers[]='Content-Type: '.($provider==='stripe'?'application/x-www-form-urlencoded':'application/json');curl_setopt($ch,CURLOPT_POSTFIELDS,$provider==='stripe'?http_build_query($data):json_encode($data));}
     curl_setopt($ch,CURLOPT_HTTPHEADER,$headers);$raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$err=curl_error($ch);unset($ch);$result=json_decode((string)$raw,true);
     if($raw===false||$status<200||$status>=300||!is_array($result)){error_log('Payment provider '.$provider.' HTTP '.$status.' '.$err);fail('The payment provider could not complete this request. Check the gateway configuration or try again.',($status>=400&&$status<500&&$status!==429)?422:502);}return $result;

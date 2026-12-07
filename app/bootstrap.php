@@ -9,28 +9,9 @@ function cfg(string $key): mixed {
     static $config;
     if ($config === null) {
         if (!is_file(ROOT . '/config/local.php')) throw new RuntimeException('Run bin/install.php to configure Watermark Remover.');
-        require_once __DIR__.'/hosting-tools.php';
-        $config = hosting_runtime_paths(require ROOT.'/config/local.php');
-    }
-    if (in_array($key,['ffmpeg','ffprobe','python','php'],true)) {
-        static $runtimeOverrides;
-        if ($runtimeOverrides === null) {
-            $runtimeOverrides=[];
-            try {
-                $value=db()->query("SELECT value_json FROM settings WHERE name='runtime_binaries'")->fetchColumn();
-                $decoded=$value===false?[]:json_decode($value,true);
-                if(is_array($decoded))$runtimeOverrides=$decoded;
-            } catch (PDOException $error) { /* Fresh installation: keep file-based executable paths. */ }
-        }
-        if(isset($runtimeOverrides[$key])&&is_string($runtimeOverrides[$key])&&$runtimeOverrides[$key]!=='')return $runtimeOverrides[$key];
+        $config = require ROOT . '/config/local.php';
     }
     return $config[$key] ?? null;
-}
-function request_is_https(): bool {
-    if (isset($_SERVER['HTTPS']) && !in_array(strtolower((string)$_SERVER['HTTPS']), ['', 'off', '0'], true)) return true;
-    return is_file(ROOT.'/config/local.php')
-        && strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
-        && in_array($_SERVER['REMOTE_ADDR'] ?? '', cfg('trusted_proxies') ?? [], true);
 }
 function db(bool $reconnect = false): PDO {
     static $db;
@@ -44,9 +25,6 @@ function db(bool $reconnect = false): PDO {
 }
 function sql(string $query, array $params = []): PDOStatement {
     $stmt = db()->prepare($query); $stmt->execute($params); return $stmt;
-}
-function account_maintenance_lock_name(): string {
-    return 'revupix_maintenance_'.substr(hash('sha256',(string)sql('SELECT DATABASE()')->fetchColumn()),0,40);
 }
 function fail(string $message, int $status = 400): never { throw new AppError($message, $status); }
 class AppError extends RuntimeException {}
@@ -73,11 +51,6 @@ function user(bool $required = true): ?array {
         if ($required) fail('Please sign in to continue.', 401);
         return null;
     }
-    require_once __DIR__.'/saas-auth.php';
-    $script=basename($_SERVER['SCRIPT_NAME']??'');$action=(string)($_GET['action']??($script==='api.php'?'state':'bootstrap'));
-    $allowed=$script==='api.php'?['state','logout','password']:($script==='product-api.php'?['bootstrap','account.password','security.state']:[]);
-    if(!in_array($action,$allowed,true))saas_require_password_change_clear((int)$user['id']);
-    $user['password_change_required']=saas_password_change_required((int)$user['id']);
     unset($user['session_version'], $user['active']); return $user;
 }
 function token_user():array{
@@ -87,7 +60,6 @@ function token_user():array{
     if(!in_array($script,['file.php','download.php'],true)&&!in_array($action,$allowed,true))fail('Device tokens cannot perform this action.',403);
     $u=sql('SELECT u.id,u.name,u.email,u.role,u.active,u.session_version,t.id AS token_id,t.session_version AS token_version FROM api_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=? AND t.expires_at>UTC_TIMESTAMP()',[hash('sha256',$match[1])])->fetch();
     if(!$u||!$u['active']||(int)$u['session_version']!==(int)$u['token_version'])fail('Device token expired or revoked. Connect again.',401);
-    require_once __DIR__.'/saas-auth.php';saas_require_password_change_clear((int)$u['id']);
     sql('UPDATE api_tokens SET last_used_at=UTC_TIMESTAMP() WHERE id=? AND (last_used_at IS NULL OR last_used_at<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 MINUTE))',[$u['token_id']]);
     unset($u['token_id'],$u['token_version'],$u['session_version'],$u['active']);return $u;
 }
@@ -142,9 +114,7 @@ function user_fields(array $d): array {
 }
 function worker_online(): bool {
     $file = ROOT . '/storage/worker-heartbeat'; clearstatcache(true,$file);
-    if (!is_file($file)) return false;
-    $age = time() - (int) filemtime($file);
-    return $age >= -5 && $age < 20;
+    return is_file($file) && time()-filemtime($file)<20;
 }
 function public_media(array $m): array {
     unset($m['token'],$m['batch_mask'],$m['batch_areas'],$m['batch_options'],$m['user_id']);
@@ -163,15 +133,11 @@ if (PHP_SAPI !== 'cli') {
     header('X-Frame-Options: DENY'); header('Cache-Control: no-store');
     header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     session_name('watermark_remover');
-    // Use the same session directory before and after a fresh browser installation.
-    if (is_file(ROOT.'/config/hosting-owner.php') && !is_dir(ROOT.'/storage/sessions')) {
-        @mkdir(ROOT.'/storage/sessions', 0770, true);
-    }
     if(is_dir(ROOT.'/storage/sessions'))session_save_path(ROOT.'/storage/sessions');
     ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');
     $cookiePath = str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
     $cookiePath=preg_replace('~/brand$~','',$cookiePath);
-    session_set_cookie_params(['httponly'=>true,'samesite'=>'Lax','secure'=>request_is_https(),'path'=>rtrim($cookiePath,'/').'/']);
+    session_set_cookie_params(['httponly'=>true,'samesite'=>'Lax','secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS']!=='off','path'=>rtrim($cookiePath,'/').'/']);
     session_start();
     if(isset($_SESSION['last_seen'])&&time()-$_SESSION['last_seen']>28800){$_SESSION=[];session_regenerate_id(true);}$_SESSION['last_seen']=time();
 }

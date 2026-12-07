@@ -1,14 +1,25 @@
 <?php
 declare(strict_types=1);
 function run_process(array $args,int $timeout=90,?callable $heartbeat=null): array {
-    // Windows anonymous pipes do not reliably support nonblocking reads. Use files
-    // so cancellation, timeouts and heartbeats continue while a child is silent.
+    $program=$args[0]??null;
+    if(!is_string($program)||$program===''||!is_file($program)||(PHP_OS_FAMILY!=='Windows'&&!is_executable($program))){
+        error_log('Brand media engine executable missing or not executable: '.(is_string($program)?$program:'(unset)'));
+        fail('The branding media engine is not configured. Ask the owner to check Processing setup (FFmpeg, FFprobe and Python).',503);
+    }
+    foreach(['proc_open','proc_get_status','proc_terminate','proc_close'] as $fn)if(!function_exists($fn)){error_log('Brand media engine: unavailable PHP function '.$fn);fail('The server cannot launch the branding media engine. Ask the owner to check PHP process permissions.',503);}
     $base=storage('tmp/process-'.bin2hex(random_bytes(12)));$outFile=$base.'.out';$errFile=$base.'.err';$p=null;
-    try{$p=proc_open($args,[0=>['file',PHP_OS_FAMILY==='Windows'?'NUL':'/dev/null','r'],1=>['file',$outFile,'w'],2=>['file',$errFile,'w']],$pipes,null,null,['bypass_shell'=>true]);
-        if(!is_resource($p))throw new RuntimeException('Could not start media engine.');$start=microtime(true);$exit=-1;$beat=0;$timedOut=false;
+    if(!is_dir(dirname($base))||!is_writable(dirname($base)))fail('The branding media temporary directory is not writable. Ask the owner to check storage permissions.',503);
+    try{
+        $p=@proc_open($args,[0=>['file',PHP_OS_FAMILY==='Windows'?'NUL':'/dev/null','r'],1=>['file',$outFile,'w'],2=>['file',$errFile,'w']],$pipes,null,null,['bypass_shell'=>true]);
+        if(!is_resource($p)){error_log('Brand media engine could not launch '.basename($program));fail('The server could not start the branding media engine. Ask the owner to check the executable and PHP permissions.',503);}
+        $start=microtime(true);$exit=-1;$beat=0;$timedOut=false;
         do{if($heartbeat&&time()>$beat){$heartbeat();$beat=time();}$state=proc_get_status($p);if(!$state['running']){$exit=$state['exitcode'];break;}if(microtime(true)-$start>$timeout){$timedOut=true;proc_terminate($p);break;}usleep(50000);}while(true);
         $closed=proc_close($p);$p=null;if($exit<0)$exit=$closed;if($timedOut)$exit=124;
-        return [$exit,(string)@file_get_contents($outFile),(string)@file_get_contents($errFile).($timedOut?' Process timed out.':'')];
+        $out=(string)@file_get_contents($outFile);$err=(string)@file_get_contents($errFile).($timedOut?' Process timed out.':'');
+        // Preserve nonzero codec/encoder results for callers that probe optional hardware.
+        if($exit===126||$exit===127){error_log('Brand media engine launch failed: '.basename($program).' exit='.$exit.' '.substr($err,0,2000));fail('The configured media executable could not start. Ask the owner to check its installation and required libraries.',503);}
+        if($exit!==0)error_log('Brand media engine '.basename($program).' exit='.$exit.' '.substr($err,0,2000));
+        return [$exit,$out,$err];
     }finally{if(is_resource($p)){proc_terminate($p);proc_close($p);}@unlink($outFile);@unlink($errFile);}
 }
 
@@ -27,23 +38,24 @@ function probe(string $path): array {
     return ['width'=>$w,'height'=>$h,'duration'=>(float)($data['format']['duration']??$video['duration']??0),'metadata'=>['codec'=>$video['codec_name']??'unknown','fps'=>round($fps,5),'pixel_format'=>$video['pix_fmt']??'unknown','bit_rate'=>(int)($data['format']['bit_rate']??0),'audio'=>$audio,'has_alpha'=>str_contains($video['pix_fmt']??'','a'),'rotation'=>$rotation]];
 }
 function register_asset(string $path,string $name,string $kind,int $uid,string $mime): array {
-    $prepared=null;if($kind==='logo'&&in_array($mime,['image/gif','image/webp'],true)){$rel='uploads/'.bin2hex(random_bytes(16)).'.png';$r=premium_python(['action'=>'animation','source'=>storage($path),'output'=>storage($rel)]);if($r['animated'])$prepared=$rel;}
-    $info=probe(storage($prepared??$path));$animated=$kind==='logo'&&($prepared||str_starts_with($mime,'video/'));if($animated){if($info['duration']>60){if($prepared)@unlink(storage($prepared));fail('Animated logos must be 60 seconds or less.');}$info['metadata']['animated']=true;$info['metadata']['animation_duration']=$prepared?($r['duration']??$info['duration']):$info['duration'];if($prepared){$animationPath='uploads/'.bin2hex(random_bytes(16)).'.mkv';[$animationCode]=run_process([cfg('ffmpeg'),'-v','error','-y','-i',storage($prepared),'-t',(string)$r['duration'],'-c:v','ffv1','-pix_fmt','bgra',storage($animationPath)],60);if($animationCode){@unlink(storage($prepared));@unlink(storage($animationPath));fail('Could not prepare animated logo.');}$info['metadata']['animated_path']=$animationPath;}}
+    $prepared=null;$created=[];$ownTransaction=!db()->inTransaction();if($ownTransaction)db()->beginTransaction();$commitAttempted=false;try{if($kind==='logo'&&in_array($mime,['image/gif','image/webp'],true)){$rel='uploads/'.bin2hex(random_bytes(16)).'.png';$created[]=$rel;$r=premium_python(['action'=>'animation','source'=>storage($path),'output'=>storage($rel)]);if($r['animated'])$prepared=$rel;else @unlink(storage($rel));}
+    $info=probe(storage($prepared??$path));$animated=$kind==='logo'&&($prepared||str_starts_with($mime,'video/'));if($animated){if($info['duration']>60){if($prepared)@unlink(storage($prepared));fail('Animated logos must be 60 seconds or less.');}$info['metadata']['animated']=true;$info['metadata']['animation_duration']=$prepared?($r['duration']??$info['duration']):$info['duration'];if($prepared){$animationPath='uploads/'.bin2hex(random_bytes(16)).'.mkv';$created[]=$animationPath;[$animationCode]=run_process([cfg('ffmpeg'),'-v','error','-y','-i',storage($prepared),'-t',(string)$r['duration'],'-c:v','ffv1','-pix_fmt','bgra',storage($animationPath)],60);if($animationCode){@unlink(storage($prepared));@unlink(storage($animationPath));fail('Could not prepare animated logo.');}$info['metadata']['animated_path']=$animationPath;}}
     if($kind!=='video') $info['duration']=0;
     if($info['duration']>21600) fail('Videos must be six hours or shorter.');
-    $thumb='uploads/'.bin2hex(random_bytes(16)).'.jpg';
+    $thumb='uploads/'.bin2hex(random_bytes(16)).'.jpg';$created[]=$thumb;
     [$exit]=run_process([cfg('ffmpeg'),'-hide_banner','-loglevel','error','-y','-i',storage($prepared??$path),'-frames:v','1','-vf','scale=640:640:force_original_aspect_ratio=decrease','-q:v','3',storage($thumb)],60);
-    if($exit!==0) {$thumb=null;}
+    if($exit!==0||!is_file(storage($thumb))||filesize(storage($thumb))<1){fail('Could not generate a media thumbnail. Check the video format or ask the owner to inspect FFmpeg and storage.',422);}
     $renderPath=$prepared;
     if($kind==='logo'&&!$prepared){
-        $renderPath='uploads/'.bin2hex(random_bytes(16)).'.png';
+        $renderPath='uploads/'.bin2hex(random_bytes(16)).'.png';$created[]=$renderPath;
         [$normalized,,$normalizeError]=run_process([cfg('ffmpeg'),'-hide_banner','-loglevel','error','-y','-i',storage($path),'-frames:v','1','-map_metadata','-1','-pix_fmt','rgba',storage($renderPath)],60);
-        if($normalized!==0){if($thumb)@unlink(storage($thumb));@unlink(storage($renderPath));fail('This logo could not be prepared for rendering.');}
+        if($normalized!==0||!is_file(storage($renderPath))||filesize(storage($renderPath))<1){if($thumb)@unlink(storage($thumb));@unlink(storage($renderPath));fail('This logo could not be prepared for rendering.');}
         $info['metadata']['normalized']=true;
     }
     query('INSERT INTO assets(user_id,name,kind,path,thumb,mime,width,height,duration,bytes,metadata,render_path) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',[$uid,mb_substr($name,0,255),$kind,$path,$thumb,$mime,$info['width'],$info['height'],$info['duration'],filesize(storage($path)),json_encode($info['metadata']),$renderPath]);
     $assetId=(int)db()->lastInsertId();if(setting('schema_version')==='5')query('INSERT INTO asset_hashes(asset_id,sha256) VALUES(?,?)',[$assetId,hash_file('sha256',storage($path))]);
-    return own('assets',$assetId,$uid);
+    $asset=own('assets',$assetId,$uid);if($ownTransaction){$commitAttempted=true;db()->commit();}return $asset;
+    }catch(Throwable $error){$rolledBack=false;if($ownTransaction){try{if(db()->inTransaction())$rolledBack=db()->rollBack();}catch(Throwable $ignored){error_log('Brand asset rollback could not be confirmed.');}}if(!$commitAttempted||$rolledBack)foreach(array_unique($created) as $derived)@unlink(storage($derived));throw $error;}
 }
 function accept_upload(array $file,string $kind,int $uid): array {
     if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK) fail('Upload failed. Choose a file within the '.upload_limit_mb().' MB limit.');

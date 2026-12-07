@@ -14,7 +14,7 @@ function remote_subscription_plan(array $s,array $remote):array {
  }
  fail('Gateway plan or seats do not match an authorized purchase or change.',409);
 }
-function organization_capacity(array $org):int {$grant=saas_active_grant('organization',(int)$org['id']);if($grant)return max(1,(int)$grant['seats']);$limit=(int)$org['seat_limit'];foreach(sql("SELECT c.seats FROM billing_changes c JOIN subscriptions s ON s.id=c.subscription_id WHERE s.org_id=? AND c.status IN ('requesting','scheduled','needs_action','awaiting_end','replacement_checkout')",[$org['id']])->fetchAll() as $c)$limit=min($limit,(int)$c['seats']);return $limit;}
+function organization_capacity(array $org):int {$limit=(int)$org['seat_limit'];foreach(sql("SELECT c.seats FROM billing_changes c JOIN subscriptions s ON s.id=c.subscription_id WHERE s.org_id=? AND c.status IN ('requesting','scheduled','needs_action','awaiting_end','replacement_checkout')",[$org['id']])->fetchAll() as $c)$limit=min($limit,(int)$c['seats']);return $limit;}
 function subscription_change(int $uid,array $d,?callable $request=null):array {
  $request??='provider_request';$s=billing_manager($uid,(int)($d['id']??0));if(!$s['provider_id']||!$s['period_end']||strtotime($s['period_end'].' UTC')<=time()||$s['cancel_at_end'])fail('A renewing paid subscription is required. Resolve unpaid renewal or cancellation first.',409);
  $lock='wr-sub-'.substr(hash('sha256',$s['provider'].$s['provider_id']),0,40);if((int)sql('SELECT GET_LOCK(?,10)',[$lock])->fetchColumn()!==1)fail('Billing is busy. Retry shortly.',409);

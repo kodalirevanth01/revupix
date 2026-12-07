@@ -13,7 +13,7 @@ do {
     foreach(['jobs','studio_tasks'] as $table)foreach(query("SELECT id FROM $table WHERE status='processing' AND COALESCE(heartbeat_at,created_at)<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 10 MINUTE)")->fetchAll() as $stale)recover_brand_heartbeat($table,(int)$stale['id']);
     $launched=false;
     if(!$stopping&&unified_processing_allowed()&&(int)query("SELECT GET_LOCK(CONCAT(DATABASE(),'_suite_media'),0)")->fetchColumn()===1){
-        $limit=max(1,min(8,(int)platform_setting('brand_workers',2)));
+        $limit=max(1,min(4,(int)setting('premium_workers','2')));
         foreach(['job'=>'jobs','task'=>'studio_tasks'] as $kind=>$table){$active=(int)query("SELECT COUNT(*) FROM $table WHERE status='processing'")->fetchColumn();$slots=$kind==='job'?$limit:1;
             while($active<$slots){$row=unified_claim_work($kind);if(!$row)break;
                 $p=proc_open([PHP_BINARY,ROOT.'/worker/job.php',$kind,(string)$row['id']],[0=>['file',PHP_OS_FAMILY==='Windows'?'NUL':'/dev/null','r'],1=>['file',storage('logs/worker-children.log'),'a'],2=>['file',storage('logs/worker-children.log'),'a']],$pipes,ROOT,null,['bypass_shell'=>true,'create_new_console'=>false]);

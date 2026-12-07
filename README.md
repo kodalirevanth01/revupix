@@ -1,18 +1,12 @@
 # Revupix · By Revuteck
 
-## Current release: 20261203.1
-
-Start with **[START_HERE_MEDIA_FIX_20261203.md](START_HERE_MEDIA_FIX_20261203.md)**. This release addresses media-process diagnostics and upload recovery, includes the MariaDB-compatible PHP queries, and supplies a read-only hosting diagnostic. It retains the previously prepared creator/organization/team flow, owner account provisioning and grants, three themes, SMTP/payment configuration, private S3/GCS mirrors and parallel worker controls. FFprobe and FFmpeg must still be installed and executable on the host.
-
-**No new database migration is required for this media fix.** `database/u328475485_watermark_media_diagnostics.sql` is read-only. If the independent SaaS/cloud upgrade is still pending for the supplied MariaDB export, use `database/u328475485_watermark_phpmyadmin_update.sql` as described in `START_HERE_20261203.md`. Merge the source ZIP into the existing application root and preserve private configuration, encryption keys and live media. These instructions supersede the historical installation notes below. See **[the complete pending-feature audit](docs/SAAS_PENDING_FEATURES_20261203.html)** and `docs/VALIDATION_MEDIA_FIX_20261203.md`; PHP/database/browser/provider acceptance still needs to run on the host.
-
 Open **Administration → Brand & website** to publish the product name, website and studio logos, browser icon, featured photograph, social share card, colors, fonts and public website copy. The editor previews changes, supports reverting individual images or restoring the supplied Revupix kit, and checks for conflicting edits by other administrators. It stores branding in MySQL alongside the other settings, so private application backups preserve the published branding. Revuteck attribution appears in the website, studio and outgoing messages.
 
 **Administration → Product** controls the free allowance, the early warning threshold and outbound email. Customers receive an alert at 80% of their completed video allowance by default and another when it is exhausted. The alert subjects and messages are editable under **Brand & website → Allowance alerts**. The application also alerts free customers when their daily or saved-video limit is lowered. Set the early warning percentage to 0 to keep just the exhausted-allowance and limit-change alerts. Email follows the existing verified-address and **Account → Email notifications** preference. In-app notifications remain available to the customer.
 
 SMTP identity, server, port, mode and password are editable on the same Product screen. For hosted installations enter the sender credentials there. Blank password fields preserve the current secret. The release archive contains no mailbox credentials.
 
-Current archive: `Revupix_Media_Fix_FULL_CODE_20261203_1.zip`. Keep the existing installation folder and configured database; follow the current guide for the supported overwrite.
+Release archive: `revupix-8.6-hosting.zip`. The existing Laragon folder and database names remain compatible with 8.5.
 
 ## Watermark Studio 8.5 account controls
 
@@ -147,7 +141,7 @@ The upgrade backup under `C:\laragon\backups\watermark-remover` is a separate fu
 1. Use PHP 8.3+ with PDO MySQL, cURL, OpenSSL, fileinfo, mbstring, sessions and enabled `proc_open`; MySQL 8; FFmpeg/FFprobe with libx264/delogo; Python 3.10+ with NumPy/OpenCV. PHP GD is used by the acceptance fixtures, not the processing pipeline.
 2. Copy the source folder. Configure `config/example.php` for executable paths and database credentials. Run `php bin/install.php` to create the schema/private local config and all migrations through v6. Existing installations run `php bin/migrate-v6.php` after a backup. The migration is idempotent.
 3. Serve **only `public/`** as the web document root. The Laragon parent `.htaccess` also blocks private paths when accessed through `/watermark-remover/public`. Do not put `storage`, `config`, test fixtures or backups in a public static directory.
-4. Create the initial administrator in the studio. Local Laragon supports direct localhost setup. On hosting, open the studio over HTTPS and follow its instructions to create the verification file in the private `config/` folder. See [the hosting guide](DEPLOY_HOSTING.md) for File Manager and terminal setup. Provision HTTPS and a restricted runtime database account. Migration and restore need DDL permissions. Configure the public URL, SMTP, mandatory HTTPS and trusted proxy IPs for your deployment.
+4. Create the initial administrator from localhost. Provision HTTPS and a restricted runtime database account. Migration/restore needs DDL permissions; ordinary operation should use the minimum grants needed. Configure public URL, SMTP, mandatory HTTPS and trusted proxy IPs in private local config if using a reverse proxy. Do not trust arbitrary forwarded headers.
 5. Use `deployment/nginx.conf.example` and `deployment/watermark-remover.service` as templates for a Linux server. Replace the example domain, certificate, PHP socket, account and paths. Give PHP/worker write access to storage and to the encryption key when restoring. Use OS filesystem quotas and a backup lifecycle for hard disk controls.
 6. Run `php bin/release-check.php`. Confirm access from another computer, real SMTP messages, signed gateway test events, payment renewals/cancellation and backup recovery. Add the operator's business identity, support contact, refund policy and applicable terms before accepting live customers.
 

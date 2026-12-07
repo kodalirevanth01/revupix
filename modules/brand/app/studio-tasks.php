@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/zip.php';
 function studio_restore_upload(int $uid):void {
-    $f=$_FILES['file']??[];if(($f['error']??1)!==UPLOAD_ERR_OK||($f['size']??0)>512*1048576)fail('Choose a studio ZIP backup up to 512 MB.');$rel='tmp/restore-'.bin2hex(random_bytes(16)).'.zip';if(!move_uploaded_file($f['tmp_name'],storage($rel)))fail('Could not receive backup.',500);
+    $f=$_FILES['file']??[];if(($f['error']??1)!==UPLOAD_ERR_OK||($f['size']??0)>min(512,upload_limit_mb())*1048576)fail('Choose a studio ZIP backup up to '.min(512,upload_limit_mb()).' MB.');$rel='tmp/restore-'.bin2hex(random_bytes(16)).'.zip';if(!move_uploaded_file($f['tmp_name'],storage($rel)))fail('Could not receive backup.',500);
     query("INSERT INTO studio_tasks(user_id,kind,input) VALUES(?,'restore',?)",[$uid,json_encode(['path'=>$rel])]);json_out(['id'=>(int)db()->lastInsertId()]);
 }
 function studio_task_process(array $task):void {
@@ -14,9 +14,9 @@ function studio_task_process(array $task):void {
         elseif($task['kind']==='backup'){
             $manifest=['format'=>'watermark-studio-workspace','version'=>4,'created_at'=>gmdate('c'),'owner_id'=>$uid,'settings'=>['timezone'=>cfg('timezone'),'max_upload_mb'=>cfg('max_upload_mb',512)],'assets'=>[],'projects'=>[],'presets'=>[],'brand_kits'=>[]];$files=[];$bytes=0;
             foreach(query('SELECT * FROM assets WHERE user_id=? AND trashed_at IS NULL',[$uid])->fetchAll() as $a){$entry=['id'=>$a['id'],'name'=>$a['name'],'kind'=>$a['kind'],'mime'=>$a['mime'],'metadata'=>json_decode($a['metadata']??'null',true),'sha256'=>hash_file('sha256',storage($a['path']))];if($in['include_media']){$entry['file']='asset-'.$a['id'].'.'.pathinfo($a['path'],PATHINFO_EXTENSION);$bytes+=filesize(storage($a['path']));$files[]=[storage($a['path']),$entry['file']];}$manifest['assets'][]=$entry;}
-            if($bytes>3800000000)fail('Backup exceeds 3.8 GB. Use a layout-only backup or clean up unused media.');
+            $limit=min(512*1048576,max(1048576,(int)($in['restore_limit_bytes']??512*1048576)));if($bytes>$limit)fail('Backup exceeds the supported restore limit. Use a layout-only backup or clean up unused media.');
             foreach(['projects','presets','brand_kits','batch_workspaces'] as $table){$rows=query("SELECT * FROM $table WHERE user_id=?",[$uid])->fetchAll();foreach($rows as &$row){unset($row['user_id']);foreach(['layers','settings','definition'] as $k)if(isset($row[$k]))$row[$k]=json_decode($row[$k],true);}unset($row);$manifest[$table]=$rows;}
-            $path='tmp/backup-'.$id.'-'.bin2hex(random_bytes(8)).'.zip';$mf=storage('tmp/manifest-'.$id.'.json');file_put_contents($mf,json_encode($manifest,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));$cleanup[]=$mf;$files[]=[$mf,'manifest.json'];make_zip($files,storage($path));$result=['path'=>$path,'bytes'=>filesize(storage($path)),'sha256'=>hash_file('sha256',storage($path)),'projects'=>count($manifest['projects']),'media_included'=>(bool)$in['include_media']];
+            $path='tmp/backup-'.$id.'-'.bin2hex(random_bytes(8)).'.zip';$mf=storage('tmp/manifest-'.$id.'.json');file_put_contents($mf,json_encode($manifest,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));$cleanup[]=$mf;$files[]=[$mf,'manifest.json'];try{make_zip($files,storage($path));clearstatcache(true,storage($path));$archiveBytes=filesize(storage($path));if($archiveBytes===false||$archiveBytes>$limit)fail('Backup exceeds the supported restore limit, including its manifest.');}catch(Throwable $error){@unlink(storage($path));throw $error;}$result=['path'=>$path,'bytes'=>filesize(storage($path)),'sha256'=>hash_file('sha256',storage($path)),'projects'=>count($manifest['projects']),'media_included'=>(bool)$in['include_media']];
         }elseif($task['kind']==='restore'){$result=studio_restore($uid,$id,$in['path']);$cleanup[]=storage($in['path']);}
         else throw new RuntimeException('Unknown studio task.');
         query("UPDATE studio_tasks SET status=?,result=?,finished_at=UTC_TIMESTAMP() WHERE id=?",[!empty($result['cancelled'])?'cancelled':'completed',json_encode($result),$id]);

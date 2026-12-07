@@ -1,6 +1,5 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/organizations.php';
 function ownership_state(int $uid):array {
     $brand=(int)sql('SELECT brand_user_id FROM suite_accounts WHERE user_id=?',[$uid])->fetchColumn();
     return ['organizations'=>sql('SELECT id,name FROM organizations WHERE owner_id=?',[$uid])->fetchAll(),
@@ -16,12 +15,10 @@ function ownership_members(string $kind,int $id,int $from,int $to):array {
         return [$from,$to];
     }
     if($kind!=='creative')fail('Choose an organization or creative team.');
-    $team=sql('SELECT * FROM brand_teams WHERE id=? FOR UPDATE',[$id])->fetch();
-    $owner=$team['owner_id']??null;
+    $owner=sql('SELECT owner_id FROM brand_teams WHERE id=? FOR UPDATE',[$id])->fetchColumn();
     $a=(int)sql('SELECT brand_user_id FROM suite_accounts WHERE user_id=?',[$from])->fetchColumn();
     $b=(int)sql('SELECT a.brand_user_id FROM suite_accounts a JOIN users u ON u.id=a.user_id WHERE u.id=? AND u.active=1',[$to])->fetchColumn();
     if(!$a || !$b || (int)$owner!==$a || !sql('SELECT user_id FROM brand_team_members WHERE team_id=? AND user_id=? FOR UPDATE',[$id,$b])->fetch())fail('Choose an existing, enabled member of your creative team.',409);
-    if(!empty($team['org_id']) && !sql('SELECT id FROM users WHERE id=? AND org_id=? AND active=1',[$to,$team['org_id']])->fetch())fail('The new team owner must belong to the same organization.',409);
     return [$a,$b];
 }
 function ownership_request(int $uid,array $d):array {
@@ -47,14 +44,6 @@ function ownership_accept(int $uid,int $id):array {
         [$from,$to]=ownership_members($t['kind'],$target,(int)$t['from_user'],$uid);
         if($t['kind']==='organization'){
             sql('UPDATE organizations SET owner_id=? WHERE id=?',[$to,$target]);
-            if(workspaces_schema_ready()){
-                sql("UPDATE users SET org_role='admin' WHERE org_id=? AND id IN (?,?)",[$target,$from,$to]);
-                $fromBrand=suite_profile($from);$toBrand=suite_profile($to);
-                foreach(sql('SELECT id FROM brand_teams WHERE org_id=? AND owner_id=? FOR UPDATE',[$target,$fromBrand])->fetchAll(PDO::FETCH_COLUMN) as $teamId){
-                    sql('UPDATE brand_teams SET owner_id=? WHERE id=?',[$toBrand,$teamId]);
-                    sql("INSERT INTO brand_team_members(team_id,user_id,role) VALUES(?,?,'manager') ON DUPLICATE KEY UPDATE role='manager'",[$teamId,$toBrand]);
-                }
-            }
             sql('UPDATE subscriptions SET user_id=? WHERE org_id=?',[$to,$target]);
             if(privacy_has_billing_changes())sql('UPDATE billing_changes c JOIN subscriptions s ON s.id=c.subscription_id SET c.user_id=? WHERE s.org_id=?',[$to,$target]);
         }else{

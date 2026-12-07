@@ -1,24 +1,10 @@
 <?php
 declare(strict_types=1);
-function premium_team_schema(): void {
-    static $checked=false;
-    if ($checked) return;
-    if ((int)platform_setting('workspace_schema_version',0)<1) fail('An administrator must apply the workspace database update from the main studio.',409);
-    $checked=true;
-}
 function premium_team(int $id,int $uid,array $roles=['manager','editor','reviewer']):array {
-    premium_team_schema();
-    $team=one('SELECT t.*,m.role FROM teams t JOIN team_members m ON m.team_id=t.id WHERE t.id=? AND m.user_id=? AND t.archived_at IS NULL',[$id,$uid])??fail('Team not found or archived.',404);
-    if(!empty($team['org_id'])&&!platform_query('SELECT u.id FROM users u JOIN suite_accounts s ON s.user_id=u.id WHERE s.brand_user_id=? AND u.org_id=? AND u.active=1',[$uid,$team['org_id']])->fetch())fail('Your organization membership no longer allows this team.',403);
-    if(!in_array($team['role'],$roles,true))fail('Your team role does not allow this action.',403);
-    return $team;
+    $team=one('SELECT t.*,m.role FROM teams t JOIN team_members m ON m.team_id=t.id WHERE t.id=? AND m.user_id=?',[$id,$uid])??fail('Team not found.',404);if(!in_array($team['role'],$roles,true))fail('Your team role does not allow this action.',403);return $team;
 }
 function premium_publication(int $id,int $uid,array $roles=['manager','editor','reviewer']):array {
-    premium_team_schema();
-    $p=one('SELECT * FROM team_publications WHERE id=? AND revoked_at IS NULL',[$id])??fail('Publication not found.',404);
-    $team=premium_team((int)$p['team_id'],$uid,$roles);
-    if(!empty($team['org_id'])&&!platform_query('SELECT u.id FROM users u JOIN suite_accounts s ON s.user_id=u.id JOIN brand_team_members m ON m.user_id=s.brand_user_id WHERE s.brand_user_id=? AND u.org_id=? AND u.active=1 AND m.team_id=?',[$p['publisher_id'],$team['org_id'],$team['id']])->fetch())fail('This publication is no longer shared by an active organization member.',404);
-    $p['definition']=json_decode($p['definition'],true);$p['role']=$team['role'];return $p;
+    $p=one('SELECT * FROM team_publications WHERE id=?',[$id])??fail('Publication not found.',404);$team=premium_team((int)$p['team_id'],$uid,$roles);$p['definition']=json_decode($p['definition'],true);$p['role']=$team['role'];return $p;
 }
 function premium_publish(array $b,int $uid):int {
     $team=premium_team((int)($b['team_id']??0),$uid,['manager','editor']);$kind=$b['kind']??'project';$id=(int)($b['source_id']??0);

@@ -27,7 +27,3 @@ echo "Open http://localhost/watermark-remover/public/ to create your administrat
 
 require_once __DIR__.'/migrate-v8.php';
 require_once __DIR__.'/migrate-finish.php';
-require_once __DIR__.'/migrate-workspaces.php';
-
-require_once __DIR__.'/migrate-saas.php';
-require_once __DIR__.'/migrate-cloud-storage.php';

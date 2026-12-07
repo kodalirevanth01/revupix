@@ -8,7 +8,6 @@ $readSecret=static function(string $name):string{
 $host=getenv('WR_DB_HOST')?:'db';$name=getenv('WR_DB_NAME')?:'watermark_remover';$port=(int)(getenv('WR_DB_PORT')?:3306);
 if(!preg_match('/^[a-zA-Z0-9_.-]+$/',$host)||!preg_match('/^[a-zA-Z0-9_]+$/',$name))throw new RuntimeException('Invalid database host or name.');
 return [
-    'hosted_installation'=>true,
     'dsn'=>"mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4",
     'db_user'=>getenv('WR_DB_USER')?:'watermark_remover','db_password'=>$readSecret('WR_DB_PASSWORD'),
     'ffmpeg'=>getenv('WR_FFMPEG')?:'/usr/bin/ffmpeg','ffprobe'=>getenv('WR_FFPROBE')?:'/usr/bin/ffprobe',

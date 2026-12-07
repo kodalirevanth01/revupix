@@ -19,7 +19,7 @@ function studio_features():array {
         ['clients','Deliver & collaborate','Client review links','Share an expiring review link and collect comments against a point in the video.','#brand/premium/clients','Sharing is optional',false],
         ['reviews','Deliver & collaborate','Private reviews','Ask another registered account to review a finished export.','#brand/reviews','Included',false],
         ['teams','Deliver & collaborate','Shared creative work','Publish versioned templates and work with manager, editor and reviewer roles.','#brand/premium/teams','Included',false],
-        ['organization','Deliver & collaborate','Organizations & seats','Set up your organization, invite members, assign roles and create creative teams while personal files remain private.','#team','Plan configurable',false],
+        ['organization','Deliver & collaborate','Organizations & seats','Manage subscription members and shared allowances while personal files remain private.','#team','Plan configurable',false],
         ['cloud','Manage & connect','Cloud delivery & integrations','Optionally connect Google Drive, S3, WebDAV or webhooks for your delivery workflow.','#brand/premium/integrations','External setup required',false],
         ['security','Manage & connect','Account security','Protect sign-in with two-factor authentication, recovery codes and session controls.','#account','Included',false],
         ['support','Manage & connect','Notifications & support','Receive completion updates and report an issue against a specific result.','#support','Email is optional',false],

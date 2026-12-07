@@ -21,7 +21,7 @@ function defer_auto_quota(int $uid, int $mid, AppError $error): bool {
 }
 
 function clear_auto_wait(int $mid): void {
-    sql("UPDATE media SET processing_json=NULL WHERE id=? AND JSON_UNQUOTE(JSON_EXTRACT(processing_json,'$.stage'))='waiting_allowance'", [$mid]);
+    sql("UPDATE media SET processing_json=NULL WHERE id=? AND processing_json->>'$.stage'='waiting_allowance'", [$mid]);
 }
 
 function cancel_auto_waits(int $uid, int $bid, array $ids): void {
@@ -33,16 +33,16 @@ function cancel_auto_waits(int $uid, int $bid, array $ids): void {
     }
     sql("UPDATE media m JOIN batches b ON b.id=m.batch_id SET m.processing_json=NULL,
         m.status=IF(m.status='done','done','canceled'), m.error=NULL
-        WHERE b.user_id=? AND b.id=? AND JSON_UNQUOTE(JSON_EXTRACT(m.processing_json,'$.stage'))='waiting_allowance'".$subset, $params);
+        WHERE b.user_id=? AND b.id=? AND m.processing_json->>'$.stage'='waiting_allowance'".$subset, $params);
 }
 
 /** A queued intent outlives the browser and restarts. Reuse the same request identity and quota checks as upload. */
 function resume_auto_waits(): void {
     $candidates = sql("SELECT m.id,m.batch_id,b.user_id FROM media m JOIN batches b ON b.id=m.batch_id
         JOIN users u ON u.id=b.user_id WHERE u.active=1 AND m.expired_at IS NULL
-        AND m.status IN ('ready','failed','canceled','done') AND JSON_UNQUOTE(JSON_EXTRACT(m.processing_json,'$.stage'))='waiting_allowance'
-        AND CAST(JSON_UNQUOTE(JSON_EXTRACT(m.processing_json,'$.next_check')) AS UNSIGNED)<=UNIX_TIMESTAMP()
-        ORDER BY CAST(JSON_UNQUOTE(JSON_EXTRACT(m.processing_json,'$.next_check')) AS UNSIGNED),m.id LIMIT 40")->fetchAll();
+        AND m.status IN ('ready','failed','canceled','done') AND m.processing_json->>'$.stage'='waiting_allowance'
+        AND CAST(m.processing_json->>'$.next_check' AS UNSIGNED)<=UNIX_TIMESTAMP()
+        ORDER BY CAST(m.processing_json->>'$.next_check' AS UNSIGNED),m.id LIMIT 40")->fetchAll();
     foreach ($candidates as $row) {
         $uid=(int)$row['user_id']; $mid=(int)$row['id'];
         try { $lock=customer_lock($uid,0); } catch (AppError $busy) { continue; }

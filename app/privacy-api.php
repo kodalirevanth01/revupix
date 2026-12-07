@@ -20,19 +20,6 @@ function personal_account_records(int $uid,int $brand):array {
         'saved_presets'=>sql('SELECT name,areas_json,options_json FROM presets WHERE user_id=?',[$uid])->fetchAll()
     ];
     if(privacy_has_billing_changes())$records['billing_changes']=sql('SELECT plan_id,seats,status,created_at,updated_at FROM billing_changes WHERE user_id=?',[$uid])->fetchAll();
-    if (function_exists('workspaces_schema_ready') && workspaces_schema_ready()) {
-        $records['workspace_profile']=sql('SELECT display_name,workspace_type,timezone,onboarding_completed_at FROM users WHERE id=?',[$uid])->fetch();
-        $records['organization_membership']=sql("SELECT o.id,o.name,CASE WHEN o.owner_id=u.id THEN 'owner' ELSE u.org_role END AS role FROM users u JOIN organizations o ON o.id=u.org_id WHERE u.id=?",[$uid])->fetch()?:null;
-        $records['creative_memberships']=sql('SELECT t.id,t.name,t.org_id,t.archived_at,m.role FROM brand_team_members m JOIN brand_teams t ON t.id=m.team_id WHERE m.user_id=? ORDER BY t.id',[$brand])->fetchAll();
-        // Export only invitations addressed to this account; never export tokens or other invitees.
-        $records['organization_invitations']=sql('SELECT i.org_id,o.name AS organization,i.role,i.team_role,i.created_at,i.expires_at,i.used_at,i.revoked_at FROM invitations i JOIN organizations o ON o.id=i.org_id JOIN users u ON LOWER(u.email)=LOWER(i.email) WHERE u.id=? ORDER BY i.id',[$uid])->fetchAll();
-    }
-    if((int)setting('saas_schema_version',0)>=1){
-        $records['complimentary_access']=sql("SELECT unlimited,video_limit,seats,concurrency_limit,storage_bytes,max_video_seconds,max_video_dimension,starts_at,expires_at,revoked_at,created_at FROM saas_grants WHERE target_type='user' AND target_id=? ORDER BY id",[$uid])->fetchAll();
-    }
-    if((int)setting('cloud_storage_schema_version',0)>=1){
-        $records['cloud_copies']=sql('SELECT engine,resource_id,variant,bytes,mime,status,synced_at,created_at FROM cloud_storage_objects WHERE user_id=? ORDER BY id',[$uid])->fetchAll();
-    }
     return $records;
 }
 

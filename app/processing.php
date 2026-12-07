@@ -1,16 +1,17 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/video-care.php';
+require_once __DIR__.'/r02-cleanup-care.php';
 function video_audio_mode(array $m,array $o):string{
     if($o['audio']==='mute')return 'mute';if($o['audio']==='aac')return 'aac';
     $p=json_decode(run_process([cfg('ffprobe'),'-v','error','-protocol_whitelist','file,pipe','-select_streams','a:0','-show_entries','stream=codec_name','-of','json',media_path($m,'source')],30),true);
     return in_array($p['streams'][0]['codec_name']??'',['aac','mp3','alac'],true)?'copy':'aac';
 }
 function render_v2(array $m,?callable $tick=null,bool $preview=false,array $payload=[]):array{
-    $areas=array_key_exists('areas',$payload)?$payload['areas']:effective_areas($m);$o=effective_options($m);$source=media_path($m,'source');$target=media_path($m,$preview?'preview':'output');
+    $areas=array_key_exists('areas',$payload)?$payload['areas']:effective_areas($m);$o=effective_options($m);$o=r02_cleanup_video_care($m,$o,$tick,$payload);$source=media_path($m,'source');$target=media_path($m,$preview?'preview':'output');
     $start=$preview?max(0,min(max(0,(float)$m['duration']-.1),(float)($payload['start']??0))):0;$duration=$preview?max(1,min(10,(float)($payload['duration']??3))):0;
     $progress=ROOT.'/storage/tmp/'.$m['token'].'.progress';$crf=['compact'=>25,'high'=>18,'maximum'=>14][$o['quality']];$height=$o['resolution']==='source'?0:(int)$o['resolution'];if($preview)$height=min($height?:720,720);
-    $audio=$m['kind']==='video'?video_audio_mode($m,$o):'mute';$config=['threads'=>(int)setting('worker_threads',4),'areas'=>$areas,'mode'=>$o['mode'],'height'=>$height,'audio'=>$audio,'ffmpeg'=>cfg('ffmpeg'),'crf'=>$crf,'start'=>$start,'duration'=>$duration,'progress'=>$progress];
+    $audio=$m['kind']==='video'&&$o['audio']!=='mute'?'aac':'mute';$config=['threads'=>(int)setting('worker_threads',4),'areas'=>$areas,'mode'=>$o['mode'],'height'=>$height,'audio'=>$audio,'ffmpeg'=>cfg('ffmpeg'),'crf'=>$crf,'start'=>$start,'duration'=>$duration,'progress'=>$progress];
     $repairReport=$progress.'.repair.json';
     $config['repair_dropouts']=$m['kind']==='video'&&$o['repair_playback'];
     $config['repair_report']=$repairReport;

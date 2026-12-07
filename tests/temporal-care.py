@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'bin'))
-from vision import steady_cleanup, cleanup, sparkle
+from vision import steady_cleanup
 source=np.full((180,320,3),100,np.uint8)
 area={'x':.5,'y':.5,'w':.1,'h':.1,'start':0,'end':0}
 last=source.copy();raw=[];smoothed=[]
@@ -20,15 +20,4 @@ print('PASS Scene cut does not blend previous scene into the new patch')
 moving=dict(area,x=.7)
 assert np.array_equal(steady_cleanup(clean.copy(),source,last,source,[moving],2,[area]),clean)
 print('PASS Moving selection does not blend an unmatched old area')
-background=np.full((140,160,3),(32,75,125),np.uint8)
-for x in range(160):
-    background[int(56+.22*x):,x]=(12,14,15)
-marked=background.copy()
-alpha=sparkle(48)[:,:,None].astype(np.float32)*(.4/255)
-marked[44:92,52:100]=np.rint(marked[44:92,52:100]*(1-alpha)+255*alpha)
-area={'x':48/160,'y':40/140,'w':56/160,'h':56/140,'shape':'sparkle'}
-restored=cleanup(marked,[area])
-error=lambda a,b:np.abs(a.astype(float)-b.astype(float)).mean()
-assert error(restored,background) < .25*error(marked,background)
-print('PASS Cleanup preserves a slanted background edge under a translucent sparkle')
-print('ALL 5 TEMPORAL CARE CHECKS PASSED')
+print('ALL 4 TEMPORAL CARE CHECKS PASSED')
