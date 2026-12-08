@@ -45,15 +45,16 @@ try {
     }
     $u=user();$uid=(int)$u['id'];if($post){request_customer_lock($uid);user();}
     if ($action==='logout') {$_SESSION=[];session_regenerate_id(true);json_response(['ok'=>true,'csrf'=>csrf()]);}
-    if ($action==='users') {admin();json_response(['users'=>sql('SELECT id,name,email,role,active,created_at FROM users ORDER BY id')->fetchAll()]);}
+    if ($action==='users') {owner_only();json_response(['users'=>sql('SELECT id,name,email,role,active,created_at FROM users ORDER BY id')->fetchAll()]);}
     if ($action==='user.create') {
-        admin();$d=input();$fields=user_fields($d);$fields[]=($d['role']??'user')==='admin'?'admin':'user';
+        owner_only();$d=input();require_password($d);$fields=user_fields($d);$fields[]=($d['role']??'user')==='admin'?'admin':'user';
         sql('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)',$fields);json_response(['ok'=>true]);
     }
     if ($action==='user.toggle') {
-        admin();$d=input();$id=(int)($d['id']??0);
-        if ($id===$uid) fail('You cannot disable your own account.');
-        sql('UPDATE users SET active=1-active,session_version=session_version+1 WHERE id=?',[$id]);json_response(['ok'=>true]);
+        owner_only();$d=input();require_password($d);$id=(int)($d['id']??0);
+        require_once __DIR__.'/../app/r03-owner.php';
+        $row=sql('SELECT active FROM users WHERE id=?',[$id])->fetch();if(!$row)fail('Account not found.',404);
+        json_response(r03_manage_account($uid,'status',['id'=>$id,'active'=>!(bool)$row['active']]));
     }
     if ($action==='password') {
         $d=input();$stored=sql('SELECT password FROM users WHERE id=?',[$uid])->fetchColumn();

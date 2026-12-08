@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/release.php';
+owner_only();
+if(str_starts_with($action,'admin.r03.')){require_once __DIR__.'/r03-owner.php';r03_dispatch($action);}
 if($action==='backups'||str_starts_with($action,'backup.'))owner_only();
 if (in_array($action,['admin.brand','admin.brand.save'],true)) {
     require_once __DIR__.'/brand-admin.php';
@@ -24,8 +26,8 @@ if($action==='admin.test-email'){
 if($action==='admin.gateway-check'){$d=input();require_password($d);json_response(['plans'=>check_gateway_plans((string)($d['provider']??''))]);}
 if($action==='admin'){
     $settings=[];$secrets=['stripe_secret','stripe_webhook','razorpay_key','razorpay_secret','razorpay_webhook','smtp_password'];foreach(sql("SELECT * FROM settings WHERE name NOT IN ('site_identity','site_identity_logo_website','site_identity_logo_studio','site_identity_logo_icon','site_identity_logo_demo','site_identity_logo_social')")->fetchAll()as $s){if(str_starts_with($s['name'],'r02_org_mail_'))continue;$settings[$s['name']]=in_array($s['name'],$secrets,true)?(json_decode($s['value_json'],true)!==''):json_decode($s['value_json'],true);}
-    $users=sql('SELECT u.id,u.name,u.email,u.role,u.active,u.email_verified_at,u.video_limit,u.retained_videos_override,u.free_ip_exempt,u.storage_limit,u.plan_id,u.plan_until,u.org_id,u.is_owner,u.manual_plan_id,u.manual_plan_until,u.manual_reason,u.manual_granted_at,(SELECT COALESCE(SUM(m.source_bytes+m.output_bytes),0) FROM media m JOIN batches b ON b.id=m.batch_id WHERE b.user_id=u.id) AS storage_bytes FROM users u ORDER BY u.id')->fetchAll();
-    json_response(['is_owner'=>(bool)sql('SELECT is_owner FROM users WHERE id=?',[$uid])->fetchColumn(),'settings'=>$settings,'users'=>$users,'plans'=>sql('SELECT * FROM plans ORDER BY id')->fetchAll(),'organizations'=>sql('SELECT * FROM organizations ORDER BY id')->fetchAll(),'audit'=>sql('SELECT a.id,a.user_id,a.event,a.detail_json,a.created_at,u.name FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 200')->fetchAll(),'release'=>['https'=>str_starts_with((string)setting('public_url'),'https://'),'mail'=>setting('mail_mode')==='smtp','stripe'=>secret('stripe_secret')!==''&&secret('stripe_webhook')!=='','razorpay'=>secret('razorpay_key')!==''&&secret('razorpay_secret')!==''&&secret('razorpay_webhook')!=='','extension_published'=>(bool)setting('extension_store_url'),'worker'=>worker_online()]]);
+    $users=isset($_GET['view'])&&$_GET['view']!=='imports'?[]:sql('SELECT u.id,u.name,u.email,u.role,u.active,u.email_verified_at,u.video_limit,u.retained_videos_override,u.free_ip_exempt,u.storage_limit,u.plan_id,u.plan_until,u.org_id,u.is_owner,u.manual_plan_id,u.manual_plan_until,u.manual_reason,u.manual_granted_at,(SELECT COALESCE(SUM(m.source_bytes+m.output_bytes),0) FROM media m JOIN batches b ON b.id=m.batch_id WHERE b.user_id=u.id) AS storage_bytes FROM users u ORDER BY u.id')->fetchAll();
+    json_response(['is_owner'=>(bool)sql('SELECT is_owner FROM users WHERE id=?',[$uid])->fetchColumn(),'settings'=>$settings,'users'=>$users,'plans'=>sql("SELECT * FROM plans WHERE slug NOT LIKE 'r03-complimentary-%' ORDER BY id")->fetchAll(),'organizations'=>isset($_GET['view'])?[]:sql('SELECT * FROM organizations ORDER BY id')->fetchAll(),'audit'=>sql('SELECT a.id,a.user_id,a.event,a.detail_json,a.created_at,u.name FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 200')->fetchAll(),'release'=>['https'=>str_starts_with((string)setting('public_url'),'https://'),'mail'=>setting('mail_mode')==='smtp','stripe'=>secret('stripe_secret')!==''&&secret('stripe_webhook')!=='','razorpay'=>secret('razorpay_key')!==''&&secret('razorpay_secret')!==''&&secret('razorpay_webhook')!=='','extension_published'=>(bool)setting('extension_store_url'),'worker'=>worker_online()]]);
 }
 if($action==='admin.settings'){
     $d=input();require_password($d);$values=$d['settings']??[];if(!is_array($values))fail('Invalid settings.');foreach(array_keys($values) as $key)if($key==='mail_mode'||str_starts_with((string)$key,'smtp_')){owner_only();break;}db()->beginTransaction();
@@ -52,25 +54,28 @@ if($action==='admin.settings'){
     db()->commit();audit('admin.settings_updated',['fields'=>array_keys($values)],$uid);json_response(['ok'=>true]);
 }
 if($action==='admin.plan'){
-    $incoming=input();if(!empty($incoming['id'])&&(int)sql("SELECT COUNT(*) FROM subscriptions WHERE plan_id=? AND status NOT IN ('expired','failed')",[(int)$incoming['id']])->fetchColumn())fail('This plan has subscriptions. Create a new plan to change pricing or allowances.');
+    $incoming=input();require_password($incoming);if(!empty($incoming['id'])&&sql("SELECT id FROM plans WHERE id=? AND slug LIKE 'r03-complimentary-%'",[(int)$incoming['id']])->fetch())fail('Manage internal complimentary plans through Owner workspace.',403);if(!empty($incoming['id'])&&(int)sql("SELECT COUNT(*) FROM subscriptions WHERE plan_id=? AND status NOT IN ('expired','failed')",[(int)$incoming['id']])->fetchColumn())fail('This plan has subscriptions. Create a new plan to change pricing or allowances.');
     $d=input();$name=clean_name((string)($d['name']??''),100);$kind=$d['kind']??'personal';if(!$name||!in_array($kind,['personal','organization'],true))fail('Enter a valid plan name and type.');$currency=strtoupper((string)($d['currency']??'INR'));if(!preg_match('/^[A-Z]{3}$/',$currency))fail('Use a three-letter currency code.');
     $values=[$name,$kind,max(0,(int)($d['monthly_videos']??1000)),max(0,(int)($d['price_minor']??0)),$currency,max(1,min(10000,(int)($d['max_seats']??1))),!empty($d['per_seat'])?1:0,clean_name((string)($d['stripe_price']??''),190),clean_name((string)($d['razorpay_plan']??''),190),!empty($d['active'])?1:0];
     if(!empty($d['id'])){$values[]=(int)$d['id'];sql('UPDATE plans SET name=?,kind=?,monthly_videos=?,price_minor=?,currency=?,max_seats=?,per_seat=?,stripe_price=?,razorpay_plan=?,active=? WHERE id=?',$values);}else{$values[]=bin2hex(random_bytes(6));sql('INSERT INTO plans(name,kind,monthly_videos,price_minor,currency,max_seats,per_seat,stripe_price,razorpay_plan,active,slug) VALUES(?,?,?,?,?,?,?,?,?,?,?)',$values);}$planId=!empty($d['id'])?(int)$d['id']:(int)db()->lastInsertId();$seconds=max(1,min(21600,(int)($d['max_video_seconds']??3600)));$dimension=max(64,min(7680,(int)($d['max_video_dimension']??3840)));$concurrent=max(1,min(4,(int)($d['max_concurrent']??2)));sql('UPDATE plans SET max_video_seconds=?,max_video_dimension=?,max_concurrent=? WHERE id=?',[$seconds,$dimension,$concurrent,$planId]);audit('admin.plan_saved',['name'=>$name],$uid);json_response(['ok'=>true]);
 }
 if(in_array($action,['admin.user','admin.password'],true)){if((int)sql('SELECT is_owner FROM users WHERE id=?',[(int)(input()['id']??0)])->fetchColumn()&&!(int)sql('SELECT is_owner FROM users WHERE id=?',[$uid])->fetchColumn())fail('Only the product owner can manage this account.',403);}
 if($action==='admin.user'){
-    $d=input();$id=(int)($d['id']??0);
+    $d=input();require_password($d);$id=(int)($d['id']??0);
     db()->beginTransaction();
     try {
         $row=sql('SELECT * FROM users WHERE id=? FOR UPDATE',[$id])->fetch();
         if(!$row)fail('User not found.',404);
+        if(!empty($row['is_owner']))fail('The SaaS owner account is protected.',403);
+        if(isset($d['active'])&&!$d['active']&&sql('SELECT id FROM organizations WHERE owner_id=? LIMIT 1',[$id])->fetch())fail('Transfer organization ownership before suspending its owner.',409);
         if($id===$uid&&isset($d['active'])&&!$d['active'])fail('You cannot disable yourself.');
         save_account_limits($row,$d);
+        if(isset($d['active'])&&(bool)$d['active']!==(bool)$row['active']){sql('DELETE FROM api_tokens WHERE user_id=?',[$id]);sql("UPDATE account_tokens SET used_at=UTC_TIMESTAMP() WHERE user_id=? AND purpose='reset' AND used_at IS NULL",[$id]);}
         db()->commit();
     } catch(Throwable $e) {if(db()->inTransaction())db()->rollBack();throw $e;}
     json_response(['ok'=>true]);
 }
-if($action==='admin.password'){$d=input();require_password($d);$id=(int)($d['id']??0);$password=(string)($d['password']??'');if(strlen($password)<12||strlen($password)>72)fail('Use a password between 12 and 72 characters.');sql('UPDATE users SET password=?,session_version=session_version+1 WHERE id=?',[password_hash($password,PASSWORD_DEFAULT),$id]);sql('DELETE FROM api_tokens WHERE user_id=?',[$id]);audit('admin.password_reset',['user'=>$id],$uid);json_response(['ok'=>true]);}
+if($action==='admin.password'){$d=input();require_password($d);$id=(int)($d['id']??0);if($id===$uid||sql('SELECT is_owner FROM users WHERE id=?',[$id])->fetchColumn())fail('Manage the owner password in Account settings.',403);$password=(string)($d['password']??'');if(strlen($password)<12||strlen($password)>72)fail('Use a password between 12 and 72 characters.');sql('UPDATE users SET password=?,session_version=session_version+1 WHERE id=?',[password_hash($password,PASSWORD_DEFAULT),$id]);sql('DELETE FROM api_tokens WHERE user_id=?',[$id]);audit('admin.password_reset',['user'=>$id],$uid);json_response(['ok'=>true]);}
 if($action==='admin.grant'){require_once __DIR__.'/owner-grants.php';json_response(complimentary_grant(input()));}
 if($action==='admin.cleanup'){$d=input();require_password($d);json_response(['expired'=>retention_sweep()]);}
 if($action==='backups')json_response(['backups'=>sql('SELECT id,name,bytes,with_media,pinned,created_at FROM backups ORDER BY id DESC')->fetchAll()]);
