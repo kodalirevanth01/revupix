@@ -169,7 +169,7 @@ function renderShell() {
     </aside>
     <section class="content studio-content">
       <header class="topbar studio-bar"><div class="bar-path"><button type="button" id="studio-menu" class="icon-only" aria-label="Open studio menu" aria-expanded="false" aria-controls="studio-rail">${studioIcon('menu')}</button><span class="bar-brand">Studio</span><a class="mobile-product-link" href="#home" aria-label="${esc(studioProductName())} home">${studioLockup()}</a><span class="path-divider" aria-hidden="true">/</span><span id="page-label">Workspace</span></div>
-        <div class="bar-utilities"><span id="worker-status"></span><details class="usage-menu" id="usage-menu"><summary><span id="allowance-label">Video usage</span></summary><div id="usage-summary" class="usage-summary" aria-label="Video usage"></div></details>
+        <div class="bar-utilities"><div data-theme-picker="compact"></div><span id="worker-status"></span><details class="usage-menu" id="usage-menu"><summary><span id="allowance-label">Video usage</span></summary><div id="usage-summary" class="usage-summary" aria-label="Video usage"></div></details>
         <button type="button" id="inbox-button" class="inbox-button" aria-label="Notifications" title="Notifications">${studioIcon('updates')}<span id="notification-count" class="inbox-count" hidden></span></button></div>
       </header><main id="main" tabindex="-1"></main>
     </section></div>`;
