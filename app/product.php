@@ -8,6 +8,7 @@ require_once __DIR__.'/policy-v8.php';
 require_once __DIR__.'/retention-v8.php';
 require_once __DIR__.'/scheduler-v8.php';
 require_once __DIR__.'/batch-autofinish.php';
+require_once __DIR__.'/r03-entitlements.php';
 function setting(string $name,mixed $fallback=null):mixed{$v=sql('SELECT value_json FROM settings WHERE name=?',[$name])->fetchColumn();return $v===false?$fallback:json_decode($v,true);}
 function put_setting(string $name,mixed $value):void{sql('INSERT INTO settings(name,value_json) VALUES(?,?) ON DUPLICATE KEY UPDATE value_json=VALUES(value_json)',[$name,json_encode($value,JSON_THROW_ON_ERROR)]);}
 function app_key():string{$k=trim(file_get_contents(ROOT.'/config/app.key'));if(strlen($k)!==64)throw new RuntimeException('Invalid application key.');return hex2bin($k);}
@@ -45,7 +46,7 @@ function account_plan(int $uid,?DateTimeImmutable $at=null,?string $requestIpHas
     $comp=!empty($holder['manual_plan_id'])&&(!empty($holder['manual_granted_at']))&&(!$holder['manual_plan_until']||strtotime($holder['manual_plan_until'].' UTC')>$nowEpoch);
     $pid=$comp?$holder['manual_plan_id']:(($holder['plan_id']&&$holder['plan_until']&&strtotime($holder['plan_until'].' UTC')>$nowEpoch)?$holder['plan_id']:null);$plan=$pid?sql('SELECT * FROM plans WHERE id=?',[$pid])->fetch():false;
     $scope=$org?'org:'.$org['id']:'user:'.$uid;$day=free_day($now);$reset=$day['end'];$start=$day['start'];
-    if($plan){$seats=$comp?(int)($holder['manual_seats']??1):(int)($org['seat_limit']??1);$limit=(int)$plan['monthly_videos']*(($org&&$plan['per_seat'])?$seats:1);
+    if($plan){$seats=$comp?(int)($holder['manual_seats']??1):(int)($org['seat_limit']??1);$limit=r03_plan_video_limit($plan,$comp,(bool)$org,$seats);
         if($comp){$month=$now->setTimezone(new DateTimeZone('UTC'))->modify('first day of this month')->setTime(0,0);$start=$month->format('Y-m-d H:i:s');$reset=$month->modify('+1 month')->format('Y-m-d H:i:s');if($holder['manual_plan_until']&&$holder['manual_plan_until']<$reset)$reset=$holder['manual_plan_until'];$keys=[$scope.':complimentary:'.$month->format('Y-m')=>$limit];}
         else{$start=null;$reset=$holder['plan_until'];$keys=[$scope.':'.strtotime($reset.' UTC')=>$limit];}
     }else{$limit=$u['video_limit']!==null?(int)$u['video_limit']:(int)setting('free_videos',10);if($limit===-1)$limit=null;
