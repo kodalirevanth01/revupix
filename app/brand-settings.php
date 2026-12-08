@@ -63,6 +63,11 @@ function brand_head(string $base=''): void {
     if (!is_string($rxUiSurface) || !preg_match('/^#[a-f0-9]{6}$/iD', $rxUiSurface)) $rxUiSurface = '#1D152C';
     $rxUiScheme = brand_luminance($rxUiSurface) < 0.179 ? 'dark' : 'light';
     echo '<meta name="revupix-ui-scheme" content="'.$rxUiScheme.'">'."\n";
+    $theme=setting('saas_theme',$rxUiScheme==='dark'?'midnight':'paper');
+    if(!in_array($theme,['paper','ivory','midnight'],true))$theme='midnight';
+    echo '<meta name="revupix-default-theme" content="'.$escape($theme).'">'."\n";
+    echo '<link rel="stylesheet" href="'.$escape($base.'assets/saas-themes.css?v=20261208-r03.1').'">'."\n";
+    echo '<script src="'.$escape($base.'assets/saas-themes.js?v=20261208-r03.1').'"></script>'."\n";
     echo '<link rel="stylesheet" href="'.$escape($base.'assets/r01-ui-contrast.css?v=20261207.1').'">'."\n";
 }
 
