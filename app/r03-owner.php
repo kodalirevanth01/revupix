@@ -24,6 +24,7 @@ function r03_directory(array $query):array {
     $where=[];$params=[];
     if($kind==='accounts'){
         $from=' FROM users u LEFT JOIN organizations o ON o.id=u.org_id LEFT JOIN plans p ON p.id=u.manual_plan_id';
+        if(!empty($query['organization_id'])){$where[]='u.org_id=?';$params[]=r03_integer($query['organization_id'],1,PHP_INT_MAX,'Organization ID');}
         if($term!==''){
             $like=r03_like($term);
             $where[]="(u.name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!' OR o.name LIKE ? ESCAPE '!' OR CAST(u.id AS CHAR)=?)";
@@ -39,7 +40,7 @@ function r03_directory(array $query):array {
         ];
         if(!is_string($filter)||!isset($filters[$filter]))fail('Invalid account filter.');
         $where[]=$filters[$filter];
-        $select="SELECT u.id,u.name,u.email,u.role,u.active,u.is_owner,u.org_id,u.email_verified_at,u.created_at,u.video_limit,u.retained_videos_override,u.free_ip_exempt,u.storage_limit,u.manual_plan_id,u.manual_plan_until,u.manual_granted_at,u.manual_reason,o.name AS organization_name,o.owner_id AS organization_owner,p.name AS grant_plan,p.monthly_videos AS grant_videos,p.slug AS grant_slug,
+        $select="SELECT u.id,u.name,u.email,u.role,u.active,u.is_owner,u.org_id,u.email_verified_at,u.created_at,u.video_limit,u.retained_videos_override,u.free_ip_exempt,u.storage_limit,u.manual_plan_id,u.manual_plan_until,u.manual_granted_at,u.manual_reason,o.name AS organization_name,o.owner_id AS organization_owner,p.name AS grant_plan,p.monthly_videos AS grant_videos,p.slug AS grant_slug,p.max_video_seconds AS grant_seconds,p.max_video_dimension AS grant_dimension,p.max_concurrent AS grant_concurrent,
         (SELECT COALESCE(SUM(COALESCE(m.source_bytes,0)+COALESCE(m.output_bytes,0)),0) FROM media m JOIN batches b ON b.id=m.batch_id WHERE b.user_id=u.id) AS cleanup_bytes";
         $order='u.id DESC';
     }else{
@@ -52,7 +53,7 @@ function r03_directory(array $query):array {
         $filters=['all'=>'1=1','grant'=>"o.manual_plan_id IS NOT NULL AND o.manual_granted_at IS NOT NULL AND (o.manual_plan_until IS NULL OR o.manual_plan_until>UTC_TIMESTAMP())"];
         if(!is_string($filter)||!isset($filters[$filter]))fail('Invalid organization filter.');
         $where[]=$filters[$filter];
-        $select="SELECT o.id,o.name,o.owner_id,o.seat_limit,o.created_at,o.manual_plan_id,o.manual_plan_until,o.manual_granted_at,o.manual_reason,u.name AS owner_name,u.email AS owner_email,p.name AS grant_plan,p.monthly_videos AS grant_videos,p.slug AS grant_slug,
+        $select="SELECT o.id,o.name,o.owner_id,o.seat_limit,o.created_at,o.manual_plan_id,o.manual_plan_until,o.manual_granted_at,o.manual_reason,u.name AS owner_name,u.email AS owner_email,p.name AS grant_plan,p.monthly_videos AS grant_videos,p.slug AS grant_slug,p.max_video_seconds AS grant_seconds,p.max_video_dimension AS grant_dimension,p.max_concurrent AS grant_concurrent,
         (SELECT COUNT(*) FROM users m WHERE m.org_id=o.id) AS member_count,
         (SELECT COUNT(DISTINCT LOWER(i.email)) FROM invitations i WHERE i.org_id=o.id AND i.used_at IS NULL AND i.expires_at>UTC_TIMESTAMP() AND NOT EXISTS(SELECT 1 FROM users m WHERE m.org_id=o.id AND LOWER(m.email)=LOWER(i.email))) AS pending_count";
         $order='o.id DESC';
@@ -81,7 +82,7 @@ function r03_overview():array {
         'revenue'=>$invoices,'events'=>$events,'disk_free'=>disk_free_space(ROOT.'/storage'),'disk_total'=>disk_total_space(ROOT.'/storage'),
         'support_open'=>(int)sql("SELECT COUNT(*) FROM support_tickets WHERE status<>'closed'")->fetchColumn(),'email_failed'=>(int)sql("SELECT COUNT(*) FROM notifications WHERE email_state='failed'")->fetchColumn(),
         'workers'=>['cleanup_online'=>worker_online(),'branding_online'=>$heartbeat>0&&time()-$heartbeat<20,'cleanup_slots'=>1,'brand_slots'=>max(1,min(4,(int)(sql("SELECT value FROM brand_settings WHERE name='premium_workers'")->fetchColumn()?:2))),'encoder_threads'=>(int)setting('worker_threads',4),'minimum_free_gb'=>(int)setting('minimum_free_gb',1),'paused'=>(bool)setting('queue_paused',false),'retry_limit'=>(int)setting('job_retry_limit',2)],
-        'paths'=>$paths,'readiness'=>release_checks()];
+        'paths'=>$paths,'theme'=>setting('saas_theme','midnight'),'readiness'=>release_checks()];
 }
 function r03_new_password():string{return 'Rv!'.bin2hex(random_bytes(18));}
 function r03_occupied(int $orgId):array {
@@ -208,6 +209,14 @@ function r03_save_runtime(int $ownerId,array $d):array{
         db()->commit();return ['ok'=>true];
     }catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
 }
+function r03_save_appearance(int $ownerId,array $d):array{
+    $theme=$d['theme']??'';
+    if(!in_array($theme,['paper','ivory','midnight'],true))fail('Choose a supported appearance.');
+    db()->beginTransaction();try{
+        put_setting('saas_theme',$theme);audit('r03.appearance.saved',['theme'=>$theme],$ownerId);
+        db()->commit();return ['ok'=>true,'theme'=>$theme];
+    }catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
+}
 function r03_dispatch(string $action):never{
     $owner=owner_only();$id=(int)$owner['id'];
     header('Cache-Control: no-store');
@@ -221,6 +230,7 @@ function r03_dispatch(string $action):never{
         'admin.r03.limits'=>r03_manage_account($id,'limits',$d),
         'admin.r03.grant'=>r03_grant($id,$d),
         'admin.r03.runtime'=>r03_save_runtime($id,$d),
+        'admin.r03.appearance'=>r03_save_appearance($id,$d),
         default=>throw new AppError('Unknown owner action.',404)
     };
     json_response($result);
