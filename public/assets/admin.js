@@ -1,7 +1,7 @@
 'use strict';
 let adminData = null, adminTab = 'settings';
 const adminSections = [
-  ['overview','Owner overview'], ['users','Accounts & organizations'], ['grants','Access grants'], ['runtime','Processing setup'],
+  ['overview','Owner overview'], ['users','Accounts & organizations'], ['grants','Access grants'], ['runtime','Processing setup'], ['appearance','Appearance'],
   ['settings','Product'], ['brand','Brand & website'], ['plans','Billing & plans'],
   ['backups','Backups'], ['imports','Folder imports'], ['release','Launch checks'], ['audit','Activity']
 ];
@@ -11,7 +11,7 @@ async function renderAdmin() {
   const requested = location.hash;
   const section = requested.split('/')[1];
   adminTab = adminSections.some(([key]) => key === section) ? section : 'overview';
-  if (['overview','users','grants','runtime'].includes(adminTab)) return renderR03Owner(adminTab);
+  if (['overview','users','grants','runtime','appearance'].includes(adminTab)) return renderR03Owner(adminTab);
   const data = await api('admin',undefined,'&view='+encodeURIComponent(adminTab));
   if (location.hash !== requested) return;
   adminData = data;
