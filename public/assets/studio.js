@@ -158,7 +158,7 @@ function syncWorkspaceRoute(hash) {
 }
 function renderShell() {
   const role = state.account.is_owner ? 'Owner' : state.user.role === 'admin' ? 'Administrator' : 'Creator';
-  const groups = state.user.role === 'admin' ? studioSections : studioSections.slice(0,2);
+  const groups = state.user.role === 'admin' ? (state.account.is_owner ? studioSections : [...studioSections.slice(0,2),['Administration',[['operations','ops','Operations']]]]) : studioSections.slice(0,2);
   const links = groups.map(([name, rows]) => `<div class="rail-group"><p>${name}</p>${rows.map(([route,icon,title]) => `<a class="nav-item" data-nav="${route}" href="#${route}">${studioIcon(icon)}<span>${title}</span></a>`).join('')}</div>`).join('');
   $('#app').innerHTML = `<div class="shell studio-shell">
     <a class="studio-skip" href="#main">Skip to content</a><button type="button" id="studio-scrim" class="studio-scrim" aria-label="Close navigation" tabindex="-1" hidden></button>
