@@ -1,18 +1,20 @@
 'use strict';
 let adminData = null, adminTab = 'settings';
 const adminSections = [
-  ['settings','Product'], ['brand','Brand & website'], ['plans','Billing & plans'], ['users','Accounts & companies'],
+  ['overview','Owner overview'], ['users','Accounts & organizations'], ['grants','Access grants'], ['runtime','Processing setup'],
+  ['settings','Product'], ['brand','Brand & website'], ['plans','Billing & plans'],
   ['backups','Backups'], ['imports','Folder imports'], ['release','Launch checks'], ['audit','Activity']
 ];
 
 async function renderAdmin() {
-  if (state.user.role !== 'admin') throw new Error('Administrator access required.');
+  if (state.user.role !== 'admin' || !r03OwnerBool(state.account?.is_owner)) throw new Error('SaaS owner access required.');
   const requested = location.hash;
-  const data = await api('admin');
+  const section = requested.split('/')[1];
+  adminTab = adminSections.some(([key]) => key === section) ? section : 'overview';
+  if (['overview','users','grants','runtime'].includes(adminTab)) return renderR03Owner(adminTab);
+  const data = await api('admin',undefined,'&view='+encodeURIComponent(adminTab));
   if (location.hash !== requested) return;
   adminData = data;
-  const section = requested.split('/')[1];
-  adminTab = adminSections.some(([key]) => key === section) ? section : 'settings';
   const tabs = adminSections.map(([key, label]) => `<a href="#admin/${key}"${key === adminTab ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   $('#main').innerHTML = heading('Administration', 'Manage your installation, accounts and delivery settings.') +
     `<div class="desk-view admin-desk"><nav aria-label="Administration" class="desk-tabs">${tabs}</nav><div id="admin-body"></div></div>`;
@@ -88,7 +90,7 @@ const accounts = adminData.users.map(u => {
 const activity = adminData.audit.map(row => `<tr><td>${niceDate(row.created_at)}</td><td>${esc(row.name || 'System')}</td><td>${esc(row.event.replaceAll('.', ' / '))}</td><td>${row.detail_json && !['[]','{}'].includes(row.detail_json) ? `<details class="desk-disclosure"><summary>Details</summary><code>${esc(row.detail_json)}</code></details>` : '—'}</td></tr>`).join('');
   target.innerHTML = viewPanel('Recent activity', activity ? viewTable(['Time','Account','Event','Details'],activity) : '<p>Administrator actions and account changes will appear here.</p>');
 }
-function editPlan(p){modal(p.id?'Edit monthly plan':'New monthly plan',`<div class="field-grid">${field('Plan name','name',p.name||'','text','required')}${selectField('Type','kind',[['personal','Personal'],['organization','Organization']],p.kind)}${field('Monthly videos','monthly_videos',p.monthly_videos,'number','min="0" required')}${field('Price in minor units (paise/cents)','price_minor',p.price_minor||0,'number','min="0" required')}${field('Currency','currency',p.currency,'text','pattern="[A-Za-z]{3}" required')}${field('Maximum seats','max_seats',p.max_seats,'number','min="1" max="10000" required')}${field('Stripe monthly Price ID','stripe_price',p.stripe_price||'')}${field('Razorpay monthly Plan ID','razorpay_plan',p.razorpay_plan||'')}</div>${checkbox('Charge price and grant video allowance per seat','per_seat',p.per_seat)}${field('Maximum video duration · seconds','max_video_seconds',p.max_video_seconds||3600,'number','min="1" max="21600" required')}${field('Maximum longest edge · pixels','max_video_dimension',p.max_video_dimension||3840,'number','min="64" max="7680" required')}${field('Concurrent tasks per customer','max_concurrent',p.max_concurrent||2,'number','min="1" max="4" required')}${checkbox('Show plan to customers','active',p.active)}`,'Save plan',async d=>{await api('admin.plan',{...d,id:p.id||0});await renderAdmin();});}
+function editPlan(p){modal(p.id?'Edit monthly plan':'New monthly plan',`<div class="field-grid">${field('Plan name','name',p.name||'','text','required')}${selectField('Type','kind',[['personal','Personal'],['organization','Organization']],p.kind)}${field('Monthly videos','monthly_videos',p.monthly_videos,'number','min="0" required')}${field('Price in minor units (paise/cents)','price_minor',p.price_minor||0,'number','min="0" required')}${field('Currency','currency',p.currency,'text','pattern="[A-Za-z]{3}" required')}${field('Maximum seats','max_seats',p.max_seats,'number','min="1" max="10000" required')}${field('Stripe monthly Price ID','stripe_price',p.stripe_price||'')}${field('Razorpay monthly Plan ID','razorpay_plan',p.razorpay_plan||'')}</div>${checkbox('Charge price and grant video allowance per seat','per_seat',p.per_seat)}${field('Maximum video duration · seconds','max_video_seconds',p.max_video_seconds||3600,'number','min="1" max="21600" required')}${field('Maximum longest edge · pixels','max_video_dimension',p.max_video_dimension||3840,'number','min="64" max="7680" required')}${field('Concurrent tasks per customer','max_concurrent',p.max_concurrent||2,'number','min="1" max="4" required')}${checkbox('Show plan to customers','active',p.active)}${passwordConfirmation}`,'Save plan',async d=>{await api('admin.plan',{...d,id:p.id||0});await renderAdmin();});}
 function grantPlan(target,id) {
   if (!adminData.is_owner) return toast('Only the product owner can manage complimentary access.',true);
   const company = target === 'organization';
