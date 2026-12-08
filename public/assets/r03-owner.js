@@ -1,6 +1,6 @@
 'use strict';
 let r03OwnerRevision=0;
-let r03Directory={kind:'accounts',q:'',filter:'all',page:1,size:25};
+let r03Directory={kind:'accounts',q:'',filter:'all',page:1,size:25,organization_id:''};
 const r03OwnerText=value=>esc(value??'');
 const r03OwnerBool=value=>value===true||value===1||value==='1';
 const r03OwnerNum=value=>number(Number(value||0));
@@ -21,7 +21,7 @@ async function renderR03Owner(tab){
     }
     const data=await api('admin.r03.overview');
     if(!r03OwnerCurrent(host,revision))return;
-    if(tab==='runtime')r03RenderRuntime(host,data);else r03RenderOverview(host,data);
+    if(tab==='runtime')r03RenderRuntime(host,data);else if(tab==='appearance')r03RenderAppearance(host,data);else r03RenderOverview(host,data);
   }catch(error){if(r03OwnerCurrent(host,revision)){host.innerHTML='<p role="alert">'+r03OwnerText(error.message)+'</p><button id="r03-retry">Retry</button>';$('#r03-retry').onclick=()=>renderR03Owner(tab);}}
 }
 function r03OwnerMetric(label,value,detail){
@@ -30,7 +30,7 @@ function r03OwnerMetric(label,value,detail){
 function r03RenderOverview(host,d){
   const a=d.accounts,w=d.workers;
   const metrics=[['Accounts',r03OwnerNum(a.total),r03OwnerNum(a.active)+' active / '+r03OwnerNum(a.suspended)+' suspended'],['Organizations',r03OwnerNum(d.organizations),r03OwnerNum(a.organization_creators)+' organization creators'],['Individual creators',r03OwnerNum(a.creators),'Personal workspaces'],['Active grants',r03OwnerNum(d.grants),'Complimentary access'],['Cleanup jobs',r03OwnerNum(d.cleanup.completed),r03OwnerNum(d.cleanup.failed)+' failed'],['Brand exports',r03OwnerNum(d.brand.completed),r03OwnerNum(d.brand.failed)+' failed'],['Storage available',bytes(d.disk_free||0),'Of '+bytes(d.disk_total||0)+' on the server volume'],['Support requests',r03OwnerNum(d.support_open),r03OwnerNum(d.email_failed)+' failed email notifications']];
-  const shortcuts=[['users','Accounts & organizations'],['grants','Complimentary grants'],['runtime','Worker configuration'],['settings','Product and limits'],['plans','Plans and payments'],['brand','Brand and website'],['backups','Backup and restore'],['release','Launch checks'],['audit','Audit activity']];
+  const shortcuts=[['users','Accounts & organizations'],['grants','Complimentary grants'],['runtime','Worker configuration'],['appearance','Appearance'],['settings','Product and limits'],['plans','Plans and payments'],['brand','Brand and website'],['backups','Backup and restore'],['release','Launch checks'],['audit','Audit activity']];
   const rows=d.events.map(e=>'<tr><td>'+r03OwnerText(e.event)+'</td><td>'+r03OwnerText(e.actor||'System')+'</td><td>'+r03OwnerText(niceDate(e.created_at))+'</td></tr>').join('');
   const rev=d.revenue.map(v=>'<tr><td>'+r03OwnerText(v.currency)+'</td><td>'+r03OwnerText(money(Number(v.net_minor),v.currency))+'</td><td>'+r03OwnerNum(v.invoices)+'</td></tr>').join('');
   const checks=Object.values(d.readiness||{}).map(c=>'<tr><td>'+r03OwnerText(c.label)+'</td><td>'+ (c.ready?'Ready':'Needs attention')+(c.optional?' (optional)':'')+'</td></tr>').join('');
@@ -43,7 +43,7 @@ function r03RenderOverview(host,d){
 function r03GrantLabel(row){
   if(!r03OwnerBool(row.grant_active))return row.manual_plan_id?'Expired / inactive':'No individual grant';
   const unlimited=Number(row.grant_videos)===-1&&String(row.grant_slug||'').startsWith('r03-complimentary-');
-  return (unlimited?'Unlimited videos':(row.grant_plan||'Complimentary access'))+(row.manual_plan_until?' until '+niceDate(row.manual_plan_until):' - no expiry');
+  return (unlimited?'Unlimited videos':(row.grant_slug?.startsWith('r03-complimentary-')?r03OwnerNum(row.grant_videos)+' videos / month':(row.grant_plan||'Complimentary access')))+(row.manual_plan_until?' until '+niceDate(row.manual_plan_until):' - no expiry');
 }
 function r03Role(row){
   if(r03OwnerBool(row.is_owner))return 'SaaS owner';
@@ -62,7 +62,7 @@ async function r03LoadDirectory(host,revision,grants){
   if(!r03OwnerCurrent(host,revision))return;
   Object.assign(r03Directory,{page:data.page,filter:data.filter,q:data.q,size:data.size});
   const company=data.kind==='organizations';
-  const filters='<form class="admin-form" id="r03-directory-search"><div class="field-grid">'+selectField('Directory','kind',[['accounts','Accounts'],['organizations','Organizations']],data.kind)+field('Search name, email or ID','q',data.q,'search','maxlength="100" autocomplete="off"')+selectField('Filter','filter',r03DirectoryFilters(data.kind,grants),data.filter)+selectField('Page size','size',[[10,'10'],[25,'25'],[50,'50'],[100,'100']],data.size)+'</div><div class="actions"><button class="primary">Search</button><button type="button" id="r03-clear-search">Clear search</button></div></form>';
+  const filters=(r03Directory.organization_id?'<p class="note">Members of organization ID '+Number(r03Directory.organization_id)+' · Clear search to see every account.</p>':'')+'<form class="admin-form" id="r03-directory-search"><div class="field-grid">'+selectField('Directory','kind',[['accounts','Accounts'],['organizations','Organizations']],data.kind)+field('Search name, email or ID','q',data.q,'search','maxlength="100" autocomplete="off"')+selectField('Filter','filter',r03DirectoryFilters(data.kind,grants),data.filter)+selectField('Page size','size',[[10,'10'],[25,'25'],[50,'50'],[100,'100']],data.size)+'</div><div class="actions"><button class="primary">Search</button><button type="button" id="r03-clear-search">Clear search</button></div></form>';
   const rows=data.rows.map(row=>{
     const id=Number(row.id);
     if(company){
@@ -76,9 +76,9 @@ async function r03LoadDirectory(host,revision,grants){
   host.innerHTML=viewPanel(grants?'Complimentary access':'Accounts and organizations',filters+(rows?viewTable(company?['Organization','Owner','Membership','Grant','Actions']:['Account','Workspace','Status','Access / storage','Actions'],rows):'<p role="status">No matching records.</p>')+paging,grants?'':'<button class="primary" id="r03-create">Create account</button>')+(grants?viewPanel('Grant policy','<p>Use the Accounts directory to find any eligible personal creator or organization. Unlimited grants remove the video credit cap, not disk, duration, resolution or concurrent-job limits. They do not cancel subscriptions. Revocation restores the existing paid or free entitlement.</p><a class="button" href="#admin/users">Find recipients</a>'):'');
   const form=$('#r03-directory-search');
   const reload=()=>r03LoadDirectory(host,++r03OwnerRevision,grants).catch(e=>toast(e.message,true));
-  form.elements.kind.onchange=()=>{r03Directory.kind=form.elements.kind.value;r03Directory.q=form.elements.q.value;r03Directory.filter=grants?'grant':'all';r03Directory.page=1;reload();};
+  form.elements.kind.onchange=()=>{r03Directory.kind=form.elements.kind.value;r03Directory.organization_id='';r03Directory.q=form.elements.q.value;r03Directory.filter=grants?'grant':'all';r03Directory.page=1;reload();};
   form.onsubmit=e=>{e.preventDefault();Object.assign(r03Directory,{q:form.elements.q.value,kind:form.elements.kind.value,filter:form.elements.filter.value,size:Number(form.elements.size.value),page:1});reload();};
-  $('#r03-clear-search').onclick=()=>{r03Directory.q='';r03Directory.filter=grants?'grant':'all';r03Directory.page=1;reload();};
+  $('#r03-clear-search').onclick=()=>{r03Directory.q='';r03Directory.organization_id='';r03Directory.filter=grants?'grant':'all';r03Directory.page=1;reload();};
   $('#r03-prev').onclick=()=>{r03Directory.page=Math.max(1,data.page-1);reload();};
   $('#r03-next').onclick=()=>{r03Directory.page=Math.min(data.pages,data.page+1);reload();};
   if($('#r03-create'))$('#r03-create').onclick=()=>r03CreateAccount(null);
@@ -89,7 +89,7 @@ async function r03LoadDirectory(host,revision,grants){
     if(b.dataset.r03==='status')return r03AccountStatus(row);
     if(b.dataset.r03==='reset')return r03ResetAccount(row);
     if(b.dataset.r03==='limits')return r03AccountLimits(row);
-    if(b.dataset.r03==='members'){r03Directory.kind='accounts';r03Directory.q=row.name;r03Directory.filter='all';r03Directory.page=1;location.hash='#admin/users';if(!grants)reload();}
+    if(b.dataset.r03==='members'){r03Directory.kind='accounts';r03Directory.q='';r03Directory.organization_id=String(row.id);r03Directory.filter='all';r03Directory.page=1;location.hash='#admin/users';if(!grants)reload();}
   };
 }
 function r03Refresh(){return renderR03Owner(location.hash.includes('/grants')?'grants':location.hash.includes('/runtime')?'runtime':'users');}
@@ -122,7 +122,7 @@ function r03AccountLimits(row){
 }
 function r03GrantDialog(row,company){
   const modes=[['finite','Finite monthly videos'],['unlimited','Unlimited videos'],...(row.manual_plan_id?[['revoke','Revoke complimentary access']]:[])];
-  modal('Complimentary access - '+row.name,'<p class="note">An organization shares the allowance across all its members. A grant does not cancel a paid subscription. Storage limits still apply.</p>'+selectField('Grant mode','mode',modes,'finite')+'<div id="r03-grant-details"><div id="r03-finite">'+field('Monthly videos','videos',5000,'number','min="1" max="100000000" required')+'</div>'+(company?field('Seats including pending invitations','seats',Math.max(Number(row.seat_limit||5),Number(row.member_count||0)+Number(row.pending_count||0)),'number','min="1" max="1000" required'):'')+field('Days (0 = no expiry)','days',0,'number','min="0" max="3650" required')+field('Maximum video seconds','max_video_seconds',3600,'number','min="1" max="21600" required')+field('Maximum video edge (px)','max_video_dimension',3840,'number','min="64" max="7680" required')+field('Concurrent tasks per member','max_concurrent',1,'number','min="1" max="4" required')+'</div>'+field('Audit reason','reason','','text','minlength="3" maxlength="500" required')+passwordConfirmation,'Save access',async d=>{await api('admin.r03.grant',{...d,target:company?'organization':'user',id:Number(row.id)});await r03Refresh();toast('Complimentary access updated.');});
+  modal('Complimentary access - '+row.name,'<p class="note">An organization shares the allowance across all its members. A grant does not cancel a paid subscription. Storage limits still apply.</p>'+selectField('Grant mode','mode',modes,row.grant_active&&Number(row.grant_videos)===-1?'unlimited':'finite')+'<div id="r03-grant-details"><div id="r03-finite">'+field('Monthly videos','videos',Math.max(1,Number(row.grant_videos)>0?Number(row.grant_videos):5000),'number','min="1" max="100000000" required')+'</div>'+(company?field('Seats including pending invitations','seats',Math.max(Number(row.seat_limit||5),Number(row.member_count||0)+Number(row.pending_count||0)),'number','min="1" max="1000" required'):'')+field('Days (0 = no expiry)','days',row.grant_active&&row.manual_plan_until?Math.max(1,Math.ceil((Date.parse(String(row.manual_plan_until).replace(' ','T')+'Z')-Date.now())/86400000)):0,'number','min="0" max="3650" required')+field('Maximum video seconds','max_video_seconds',Number(row.grant_seconds)||3600,'number','min="1" max="21600" required')+field('Maximum video edge (px)','max_video_dimension',Number(row.grant_dimension)||3840,'number','min="64" max="7680" required')+field('Concurrent tasks per member','max_concurrent',Number(row.grant_concurrent)||1,'number','min="1" max="4" required')+'</div>'+field('Audit reason','reason','','text','minlength="3" maxlength="500" required')+passwordConfirmation,'Save access',async d=>{await api('admin.r03.grant',{...d,target:company?'organization':'user',id:Number(row.id)});await r03Refresh();toast('Complimentary access updated.');});
   const form=$('#dialog-form');
   const sync=()=>{const revoke=form.elements.mode.value==='revoke',finite=form.elements.mode.value==='finite';const group=$('#r03-grant-details');group.hidden=revoke;for(const input of group.querySelectorAll('input'))input.disabled=revoke;$('#r03-finite').hidden=!finite;form.elements.videos.disabled=!finite;};
   form.elements.mode.onchange=sync;sync();
@@ -132,4 +132,10 @@ function r03RenderRuntime(host,d){
   const rows=Object.entries(d.paths||{}).map(([key,value])=>'<tr><td>'+r03OwnerText(key)+'</td><td><code>'+r03OwnerText(value.path||'Not configured')+'</code></td><td>'+(value.present?'File present':'Check path')+'</td></tr>').join('');
   host.innerHTML=viewPanel('Processing controls','<form class="admin-form" id="r03-runtime-form">'+checkbox('Pause new processing jobs', 'paused',w.paused)+'<div class="field-grid">'+field('Brand export worker slots','brand_slots',w.brand_slots,'number','min="1" max="4" required')+field('Cleanup encoder threads','encoder_threads',w.encoder_threads,'number','min="1" max="16" required')+field('Minimum free disk GB','minimum_free_gb',w.minimum_free_gb,'number','min="0" max="10000" required')+field('Maximum retry attempts','retry_limit',w.retry_limit,'number','min="1" max="5" required')+'</div><p class="note">This version runs one cleanup worker; branding export slots are adjustable. A separate branding task slot may also run. Start at one export slot and one encoder thread on a small server. Pausing the queue does not stop active jobs.</p><button class="primary">Save processing settings</button></form>')+viewPanel('Executable paths',viewTable(['Component','Configured path','File check'],rows)+'<p class="note">These checks only show file presence. Run bin/diagnose-media.php on the server to verify executable permissions, codecs and media libraries. Executable paths remain server-admin configuration.</p>')+viewPanel('Operations','<p>Use Operations to inspect failures, queue health, notifications and cleanup. Use Backups to preserve data before upgrades.</p><div class="actions"><a class="button" href="#operations">Operations</a><a class="button" href="#admin/backups">Backups</a></div>');
   $('#r03-runtime-form').onsubmit=e=>{e.preventDefault();const values=formValues(e.target);modal('Confirm processing settings',passwordConfirmation,'Save',async d=>{await api('admin.r03.runtime',{...values,...d});await renderR03Owner('runtime');toast('Processing settings saved.');});};
+}
+
+function r03RenderAppearance(host,d){
+  host.innerHTML=viewPanel('Default site appearance','<form class="admin-form" id="r03-appearance-form">'+selectField('Default theme','theme',[['paper','Paper - light'],['ivory','Ivory - warm light'],['midnight','Midnight - dark']],d.theme||'midnight')+'<p class="note">This sets the default palette for the entire installation. A visitor can choose a different appearance in their own browser. Brand logos and accent colors are managed separately in Brand &amp; website.</p><button class="primary">Save default theme</button></form>')+viewPanel('Personal appearance','<div data-theme-picker></div><p class="note">Choose Site default to use the owner preference.</p>');
+  window.RevupixTheme?.mount();
+  $('#r03-appearance-form').onsubmit=e=>{e.preventDefault();const values=formValues(e.target);modal('Confirm default appearance',passwordConfirmation,'Save',async auth=>{const result=await api('admin.r03.appearance',{...values,...auth});window.RevupixTheme?.setDefault(result.theme);toast('Default appearance saved.');await renderR03Owner('appearance');});};
 }
